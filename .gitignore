@@ -1,0 +1,6 @@
+.workbuddy-ai/
+新建文件夹/
+.playwright-cli/
+*.log
+.DS_Store
+Thumbs.db

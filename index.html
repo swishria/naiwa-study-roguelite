@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#11150f" />
+  <meta name="description" content="深夜自习室：和奶蛙一起把真实专注变成战斗。完成专注、击败拖延怪、打造你的学习流派。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171d16'/%3E%3Cpath d='M32 12C19 12 14 25 15 39c1 13 9 18 17 18s16-5 17-18C50 25 45 12 32 12Z' fill='%23f2d43d' stroke='%23344326' stroke-width='2'/%3E%3Ccircle cx='24' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='40' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='24' cy='31' r='3' fill='%23172014'/%3E%3Ccircle cx='40' cy='31' r='3' fill='%23172014'/%3E%3Cpath d='M25 43q7 8 14 0' fill='none' stroke='%2371332c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <title>深夜自习室 · 奶蛙陪读</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="collection.css" />
+</head>
+<body>
+  <div class="noise"></div>
+  <main>
+    <header>
+      <div class="brand"><span id="brandMascot" class="brand-mark"></span><div><b>深夜自习室</b><small>NAIWA STUDY ROGUELITE</small></div></div>
+      <div class="meta">
+        <span title="连续学习天数">连学 <b id="streak">0</b> 天</span>
+        <span title="可用于解锁与重抽的灵感">灵感 <b id="dust">0</b></span>
+        <span class="level-pill" title="每累计专注 25 分钟升一级">Lv.<b id="level">1</b></span>
+        <button id="journalBtn" class="icon-btn journal-btn" title="奶蛙手账" aria-label="打开奶蛙手账">账</button>
+        <button id="soundBtn" class="icon-btn" title="切换音效" aria-label="切换音效">♪</button>
+      </div>
+    </header>
+
+    <section id="home" class="screen active">
+      <div class="hero-copy">
+        <p class="eyebrow">奶蛙陪读 · 专注肉鸽</p>
+        <h1>先坐下，<br><em>笑对拖延。</em></h1>
+        <p class="sub">真实专注就是你的武器。陪奶蛙击败拖延怪，<br>把每一个小目标，变成看得见的成长。</p>
+        <div class="home-actions">
+          <button id="startBtn" class="primary">开始今晚的远征 <span>→</span></button>
+          <button id="continueBtn" class="ghost hidden">继续远征</button>
+          <button id="collectionHomeBtn" class="ghost">奶蛙收集墙 <span id="collectionProgressHome">0/56</span></button>
+        </div>
+        <div class="feature-row">
+          <span><i>01</i> 15 分钟短回合</span>
+          <span><i>02</i> 专注 / 休息番茄循环</span>
+          <span><i>03</i> 每日委托存灵感</span>
+        </div>
+        <button id="openJournalHome" class="home-record" title="打开奶蛙手账">奶蛙已经陪你专注 <b id="totalFocusHome">0</b> 分钟 · 最深 <b id="bestFloorHome">0</b> 层</button>
+      </div>
+      <div class="home-right">
+        <div class="mascot-stage">
+          <div class="stage-stars"><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="homeSpeech" class="speech-bubble">学不动？先学十五分钟，奶蛙陪你！</div>
+          <div id="homeMascot" class="hero-mascot"></div>
+          <div class="stage-floor"></div>
+          <span class="mascot-name">奶蛙 · 你的专注搭子</span>
+        </div>
+        <div class="daily-card">
+          <div class="section-heading"><div><p class="eyebrow">今日委托</p><h3>小目标，大快乐</h3></div><span id="dailyCount">0/3</span></div>
+          <div id="dailyQuests" class="daily-quests"></div>
+          <p id="dailyResetNote" class="daily-note">每天 00:00 刷新 · 完成后领取灵感</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="setup" class="screen panel-screen">
+      <button class="back" data-go="home">← 返回大厅</button>
+      <div class="setup-grid">
+        <div class="setup-copy">
+          <p class="eyebrow">远征准备</p><h2>今晚，先赢哪一场？</h2>
+          <label for="taskInput">给这次专注一个具体目标</label>
+          <input id="taskInput" maxlength="32" placeholder="例如：弄懂高数第三章的 3 道题" />
+          <div class="preset-row"><button data-task="背 20 个单词">背单词</button><button data-task="刷 5 道错题">刷错题</button><button data-task="读 6 页书">读书</button><button data-task="写实验报告">写报告</button></div>
+          <div class="mode-label">选择陪读模式</div>
+          <div class="mode-row">
+            <button class="mode-card selected" data-mode="chill"><b>轻松陪读</b><span>怪物生命 -20%</span><small>适合开始最难的第一步</small></button>
+            <button class="mode-card" data-mode="deep"><b>深度专注</b><span>灵感奖励 +30%</span><small>适合想要挑战的自己</small></button>
+          </div>
+          <div id="setupSpeech" class="setup-speech">目标越具体，奶蛙越容易帮你打中拖延症。</div>
+        </div>
+        <div class="duration-card">
+          <div class="duration-head"><p>每回合专注时长</p><span id="durationEstimate">约 25 分钟 / 回合</span></div>
+          <div class="durations"><button data-min="15">15<small>短回合</small></button><button class="selected" data-min="25">25<small>经典番茄</small></button><button data-min="45">45<small>深度沉浸</small></button></div>
+          <div class="break-plan"><span>番茄节奏</span><b id="breakEstimate">专注 25 分钟 → 休息 5 分钟</b><small>每完成 4 轮专注，进入一次长休息</small></div>
+          <div class="run-promise"><b>奶蛙承诺</b><span>完成一次专注，必定获得一次三选一奖励。之后进入休息，劳逸结合才走得远。</span></div>
+          <button id="beginRun" class="primary wide">和奶蛙一起出发 <span>→</span></button>
+          <small class="hint">计时期间离开页面不会丢失进度</small>
+        </div>
+      </div>
+    </section>
+
+    <section id="map" class="screen map-screen">
+      <div class="map-head"><p class="eyebrow">路线选择</p><h1>第 <b id="mapFloor">1</b> 层</h1><p id="mapSubtitle">前方有三条路。选一条适合今晚状态的。</p></div>
+      <div id="mapMascot" class="map-mascot"></div>
+      <div id="mapOptions" class="map-options"></div>
+      <button id="mapQuit" class="text-btn">结束本次远征</button>
+    </section>
+
+    <section id="battle" class="screen battle-screen">
+      <div class="runbar">
+        <div class="floor-info"><span>第 <b id="floor">1</b> 层</span><small id="roomType">普通遭遇</small></div>
+        <div class="combo-pill" title="连续完成专注可提升伤害；每 4 轮一次长休息"><span>番茄 <b id="cycle">1</b> · 连击</span><b id="combo">×0</b><div class="combo-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="hpbar"><span>意志</span><div><i id="hpFill"></i></div><b id="hpText">100/100</b></div>
+        <button id="quitBtn" class="icon-btn" title="结束远征" aria-label="结束远征">×</button>
+      </div>
+      <div class="arena">
+        <div class="enemy-zone">
+          <div id="enemyAura" class="enemy-aura"><div id="enemyIcon" class="enemy-icon">◉</div><span id="enemyTier" class="enemy-tier">拖延怪</span></div>
+          <h2 id="enemyName">走神小鬼</h2><p id="enemyIntent">正在蚕食你的注意力...</p>
+          <div class="enemy-hp"><i id="enemyHpFill"></i></div><small><b id="enemyHpText">30</b> / <span id="enemyMax">30</span></small>
+        </div>
+        <div class="focus-zone">
+          <div class="timer-ring">
+            <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="90"/><circle id="progressRing" class="progress" cx="100" cy="100" r="90"/></svg>
+            <div><small id="timerLabel">准备专注</small><b id="timer">25:00</b><span id="taskLabel">未命名任务</span></div>
+          </div>
+          <div id="attackForecast" class="attack-forecast">本次攻击预计 <b>30</b> 伤害 · 可一击击败</div>
+          <button id="focusBtn" class="primary focus-btn">开始专注</button>
+          <button id="pauseBtn" class="text-btn pause-btn hidden">暂停计时</button>
+          <button id="editTaskBtn" class="text-btn hidden">更改专注目标</button>
+          <button id="giveUpFocus" class="text-btn hidden">提前结算（伤害减半，连击清零）</button>
+          <p id="buffLine" class="buff-line">完成专注后进入休息，再开始下一轮。</p>
+        </div>
+        <aside class="companion-panel">
+          <div class="companion-top"><div id="battleMascot" class="battle-mascot"></div><div><p class="eyebrow">奶蛙应援</p><h3 id="companionTitle">专注搭子已就位</h3></div></div>
+          <p id="battleSpeech" class="companion-speech">别看怪物大，先学十五分钟就算赢。</p>
+          <button id="patBtn" class="pat-btn">摸摸奶蛙</button>
+          <div class="build-heading"><p class="eyebrow">本局构筑</p><span id="buildCount">0 件</span></div>
+          <div id="buildList" class="build-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="collection" class="screen collection-screen">
+      <div class="collection-top">
+        <button class="back" data-go="home">← 返回大厅</button>
+        <div class="collection-heading"><p class="eyebrow">NAIWA MUSEUM</p><h1>奶蛙收集墙</h1><p>用专注换来的灵感抽奖，把这 56 只奶蛙家族成员一张张接回家。</p></div>
+        <div class="collection-progress"><b id="colUnique">0</b><span>/ 56 已收集</span><div class="collection-bar"><i id="colProgressFill"></i></div></div>
+      </div>
+      <div class="collection-layout">
+        <aside class="gacha-panel">
+          <div id="gachaMascot" class="gacha-mascot"></div>
+          <p class="eyebrow">灵感抽奖</p><h2>把专注变成收藏</h2>
+          <p class="gacha-desc">每次抽奖消耗灵感。品质越高越难遇见，重复收藏会自动返还灵感。</p>
+          <div id="gachaRates" class="gacha-rates"></div>
+          <div class="gacha-actions"><button id="draw1" class="primary">单抽 <span>10 灵感</span></button><button id="draw10" class="ghost">十连 <span>90 灵感</span></button></div>
+          <div class="pity-row"><span>传说保底</span><div><i id="pityFill"></i></div><b id="pityText">0/60</b></div>
+          <p class="gacha-note">十连第 10 抽必出稀有或以上 · 第 60 抽必出传说</p>
+        </aside>
+        <div class="wall-panel">
+          <div class="wall-toolbar"><div id="rarityFilters" class="rarity-filters"><button class="selected" data-rarity="all">全部</button><button data-rarity="N">普通</button><button data-rarity="R">稀有</button><button data-rarity="SR">史诗</button><button data-rarity="SSR">传说</button></div><span id="wallCount">0 / 56</span></div>
+          <div id="collectionGrid" class="collection-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="reward" class="screen reward-screen">
+      <div class="reward-mascot" id="rewardMascot"></div>
+      <p class="eyebrow">专注完成 · 攻击命中</p><h2 id="rewardTitle">奶蛙为你鼓掌！</h2>
+      <p id="rewardSubtitle">三选一，把这次专注变成永久能力</p>
+      <div id="rewardCards" class="reward-cards"></div>
+      <div class="reward-actions"><button id="rerollBtn" class="ghost">重抽奖励 <span id="rerollCount">1</span></button><span>也可以按键盘 1 / 2 / 3 选择</span></div>
+      <p id="nextFloorPreview" class="next-preview"></p>
+      <div class="next-task-box"><label for="nextTaskInput">下一轮专注目标</label><div><input id="nextTaskInput" maxlength="32" placeholder="换一个具体的小目标" /><button id="saveNextTask" class="ghost">更新目标</button></div></div>
+    </section>
+
+    <section id="result" class="screen result-screen">
+      <div id="resultMascot" class="result-mascot"></div>
+      <p class="eyebrow" id="resultEyebrow">本次远征结束</p><h1 id="resultTitle">今晚的你，很强。</h1><p id="resultDesc"></p>
+      <div id="resultBadges" class="result-badges"></div>
+      <div class="stats"><div><b id="statFocus">0</b><span>本次专注 / 分钟</span></div><div><b id="statFloor">0</b><span>击败拖延怪</span></div><div><b id="statDust">0</b><span>本次灵感</span></div><div><b id="statCombo">0</b><span>最高连击</span></div></div>
+      <div id="resultDaily" class="result-daily"></div>
+      <div class="result-actions"><button id="againBtn" class="primary">趁热再来一局 <span>→</span></button><button class="ghost" data-go="home">返回大厅</button></div>
+    </section>
+  </main>
+
+  <dialog id="journal" class="journal">
+    <div class="journal-head"><div><p class="eyebrow">NAIWA FIELD NOTES</p><h2>奶蛙成长手账</h2></div><button id="closeJournal" class="icon-btn" aria-label="关闭手账">×</button></div>
+    <div class="journal-stats"><div><b id="journalFocus">0</b><span>累计专注分钟</span></div><div><b id="journalBest">0</b><span>最深抵达层数</span></div><div><b id="journalStreak">0</b><span>当前连续天数</span></div><div><b id="journalWins">0</b><span>累计击败拖延怪</span></div></div>
+    <h3>奶蛙纪念章</h3><p class="journal-tip">不贩卖焦虑，只记录你真正完成的每一步。</p>
+    <div id="badgeGrid" class="badge-grid"></div>
+    <h3 class="journal-reflect-title">最近复盘</h3>
+    <div id="reflectionLog" class="reflection-log"></div>
+  </dialog>
+  <dialog id="reflectDialog" class="reflect-dialog">
+    <p class="eyebrow">30 秒复盘</p><h2>这一轮，留下了什么？</h2>
+    <p class="reflect-tip">不用写很多。一句话，就能把刚刚的专注变成真正属于你的东西。</p>
+    <label for="reflectLearned">这一轮学到了什么？</label>
+    <textarea id="reflectLearned" maxlength="120" rows="2" placeholder="例如：终于弄懂了特征值的几何意义"></textarea>
+    <label for="reflectQuestion">还有什么没弄懂？</label>
+    <textarea id="reflectQuestion" maxlength="120" rows="2" placeholder="例如：为什么这里要取转置？"></textarea>
+    <div class="reflect-actions"><button id="skipReflect" class="ghost">这次跳过</button><button id="saveReflect" class="primary">写下并领取 +3 灵感</button></div>
+  </dialog>
+  <dialog id="taskDialog" class="task-dialog">
+    <p class="eyebrow">切换目标</p><h2>这一轮想专注什么？</h2>
+    <input id="taskDialogInput" maxlength="32" placeholder="例如：整理第三章笔记" />
+    <div class="task-dialog-actions"><button id="cancelTaskDialog" class="ghost">取消</button><button id="confirmTaskDialog" class="primary">保存目标</button></div>
+  </dialog>
+  <dialog id="gachaDialog" class="gacha-dialog">
+    <div class="gacha-result-head"><p class="eyebrow">抽奖结果</p><h2 id="gachaResultTitle">新的收藏</h2></div>
+    <div id="gachaResultCards" class="gacha-result-grid"></div>
+    <button id="closeGacha" class="primary">收下收藏</button>
+  </dialog>
+  <dialog id="itemDialog" class="item-dialog">
+    <button id="closeItem" class="icon-btn" aria-label="关闭收藏详情">×</button>
+    <img id="itemImage" alt="" />
+    <div class="item-copy"><span id="itemRarity" class="item-rarity"></span><h2 id="itemName"></h2><p id="itemDesc"></p><small id="itemCount"></small></div>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <script src="collection.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
