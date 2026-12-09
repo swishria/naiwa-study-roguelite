@@ -72,6 +72,9 @@ const upgradeDefs = {
   atkMult: { name: '攻击倍率', icon: '✦', max: 10, base: 1, step: .05, cost: level => 25 + level * 20, desc: '每级让最终攻击 +5%。' }
 };
 const SLOT_UNLOCK_COSTS = [0, 60, 150];
+const MAX_STAR = 3;
+const PITY_LIMIT = 80;
+const DRAW_COSTS = { 1: 15, 10: 135 };
 const COLLECTION_BASE_BUFF = {
   N: { hp: 3, atk: .01 },
   R: { hp: 4, atk: .02 },
@@ -126,6 +129,8 @@ function loadSave() {
   data.collectionSlots.equipped = Array.isArray(data.collectionSlots.equipped) ? data.collectionSlots.equipped.slice(0, 3) : [null, null, null];
   while (data.collectionSlots.equipped.length < 3) data.collectionSlots.equipped.push(null);
   data.collection = data.collection && typeof data.collection === 'object' ? data.collection : {};
+  data.stars = data.stars && typeof data.stars === 'object' ? data.stars : {};
+  Object.keys(data.stars).forEach(no => { data.stars[no] = Math.max(1, Math.min(MAX_STAR, Math.floor(Number(data.stars[no]) || 1))); });
   data.gacha = data.gacha && typeof data.gacha === 'object' ? data.gacha : {};
   data.gacha.sinceSSR = Number(data.gacha.sinceSSR) || 0;
   data.gacha.total = Number(data.gacha.total) || 0;
@@ -148,18 +153,35 @@ let pausedRemaining = 0;
 let timerEndAt = 0;
 let timerRingTotal = 0;
 let reflectionNext = null;
+let currentCollectionItem = null;
 const collectionItems = Array.isArray(window.NAIWA_COLLECTION) ? window.NAIWA_COLLECTION : [];
 const rarityInfo = window.NAIWA_RARITY || {};
+function starCost(item) { return (rarityInfo[item.rarity] || {}).starCost || 2; }
+function collectionStar(item) {
+  if (!item || !(save.collection[item.no] || 0)) return 0;
+  const byCopies = 1 + Math.floor(((save.collection[item.no] || 1) - 1) / starCost(item));
+  return Math.max(1, Math.min(MAX_STAR, Math.min(save.stars[item.no] || 1, byCopies)));
+}
+function starFragments(item) {
+  const copies = item ? (save.collection[item.no] || 0) : 0;
+  if (!copies) return 0;
+  return Math.max(0, copies - 1 - (collectionStar(item) - 1) * starCost(item));
+}
 function collectionItemBuff(item) {
   if (!item) return { hp: 0, atk: 0 };
   const base = COLLECTION_BASE_BUFF[item.rarity] || { hp: 0, atk: 0 };
   const tag = COLLECTION_TAG_BUFF[item.tag] || { hp: 0, atk: 0 };
-  return { hp: base.hp + tag.hp, atk: base.atk + tag.atk };
+  const mult = 1 + (Math.max(1, collectionStar(item)) - 1) * .25;
+  return { hp: Math.round((base.hp + tag.hp) * mult * 100) / 100, atk: Math.round((base.atk + tag.atk) * mult * 10000) / 10000 };
+}
+function starText(item) {
+  const star = collectionStar(item);
+  return star > 0 ? `${'★'.repeat(star)}${'☆'.repeat(MAX_STAR - star)}` : '';
 }
 function buffText(buff) {
   const parts = [];
   if (buff.hp) parts.push(`斗志 +${buff.hp}`);
-  if (buff.atk) parts.push(`攻击 +${Math.round(buff.atk * 100)}%`);
+  if (buff.atk) parts.push(`攻击 +${Math.round(buff.atk * 10000) / 100}%`);
   return parts.join(' · ') || '无加成';
 }
 function getLoadoutBuffs() {
@@ -390,24 +412,25 @@ function openSlotDialog(index) {
 function renderCollection() {
   if (!collectionItems.length) return;
   const unique = collectionItems.filter(item => (save.collection[item.no] || 0) > 0).length;
+  const maxed = collectionItems.filter(item => collectionStar(item) === MAX_STAR).length;
   $('#colUnique').textContent = unique;
   $('#colProgressFill').style.width = unique / collectionItems.length * 100 + '%';
   $('#collectionProgressHome').textContent = `${unique}/${collectionItems.length}`;
-  $('#wallCount').textContent = `${unique} / ${collectionItems.length} 已收集`;
+  $('#wallCount').textContent = `${unique} / ${collectionItems.length} 已发现 · ${maxed} 满星`;
   renderLoadout();
   $('#gachaMascot').innerHTML = mascotMarkup('naidan');
   $('#gachaRates').innerHTML = ['N', 'R', 'SR', 'SSR'].map(key => `<div class="rate-pill rarity-${key}"><span>${rarityInfo[key].label}</span><b>${rarityInfo[key].weight}%</b></div>`).join('');
-  $('#draw1').disabled = save.dust < 10;
-  $('#draw10').disabled = save.dust < 90;
-  $('#pityText').textContent = `${save.gacha.sinceSSR}/60`;
-  $('#pityFill').style.width = Math.min(100, save.gacha.sinceSSR / 60 * 100) + '%';
+  $('#draw1').disabled = save.dust < DRAW_COSTS[1];
+  $('#draw10').disabled = save.dust < DRAW_COSTS[10];
+  $('#pityText').textContent = `${save.gacha.sinceSSR}/${PITY_LIMIT}`;
+  $('#pityFill').style.width = Math.min(100, save.gacha.sinceSSR / PITY_LIMIT * 100) + '%';
   $$('#rarityFilters button').forEach(btn => btn.classList.toggle('selected', btn.dataset.rarity === collectionFilter));
   const visible = collectionItems.filter(item => collectionFilter === 'all' || item.rarity === collectionFilter);
   $('#collectionGrid').innerHTML = visible.length ? visible.map(item => {
     const count = save.collection[item.no] || 0;
     const owned = count > 0;
     return `<button class="collect-card rarity-${item.rarity} ${owned ? '' : 'locked'}" data-no="${item.no}" aria-label="${owned ? item.name : '未发现的收藏'}">
-      <div class="collect-thumb"><img src="assets/collection/${item.file}" alt="${owned ? item.name : ''}" loading="lazy">${count > 1 ? `<span class="collect-count">×${count}</span>` : ''}</div>
+      <div class="collect-thumb"><img src="assets/collection/${item.file}" alt="${owned ? item.name : ''}" loading="lazy">${collectionStar(item) > 1 ? `<span class="collect-star">${starText(item)}</span>` : ''}${owned ? `<span class="collect-count">×${count}</span>` : ''}</div>
       <div class="collect-meta"><h3>${owned ? item.name : '未发现'}</h3><p><span>#${String(item.no).padStart(2, '0')}</span><span class="rarity-tag">${rarityInfo[item.rarity].label}</span></p></div>
     </button>`;
   }).join('') : '<div class="collection-empty">这个品质还没有可展示的收藏。</div>';
@@ -436,20 +459,41 @@ function applyNextTask(value) {
 }
 function openCollectionItem(item) {
   const info = rarityInfo[item.rarity];
+  currentCollectionItem = item;
+  const star = collectionStar(item);
+  const cost = starCost(item);
+  const frag = starFragments(item);
+  const maxed = star >= MAX_STAR;
   $('#itemImage').src = `assets/collection/${item.file}`;
   $('#itemImage').alt = item.name;
   $('#itemRarity').textContent = `${info.label} · #${String(item.no).padStart(2, '0')}`;
   $('#itemRarity').style.color = info.color;
   $('#itemName').textContent = item.name;
   $('#itemDesc').textContent = item.desc;
-  $('#itemCount').textContent = `已拥有 ×${save.collection[item.no] || 0} · ${item.tag} · ${buffText(collectionItemBuff(item))}`;
+  $('#itemStars').textContent = starText(item);
+  $('#itemCount').textContent = `持有 ×${save.collection[item.no] || 0} · ${item.tag} · ${buffText(collectionItemBuff(item))}`;
+  $('#itemFragments').textContent = maxed
+    ? '已经满星，之后重复抽到仍会存为碎片。'
+    : `记忆碎片 ${frag} / ${cost} · 合成到 ${star + 1} 星后助战加成 +25%`;
+  $('#synthBtn').textContent = maxed ? '已满星' : `合成升星 · ${cost} 碎片`;
+  $('#synthBtn').disabled = maxed || frag < cost;
   $('#itemDialog').showModal();
+}
+function synthesizeStar() {
+  const item = currentCollectionItem;
+  if (!item) return;
+  const star = collectionStar(item), cost = starCost(item);
+  if (star >= MAX_STAR || starFragments(item) < cost) return;
+  save.stars[item.no] = star + 1;
+  persist(); refreshMeta(); renderCollection(); openCollectionItem(item);
+  playSound('victory'); confetti(18);
+  toast(`${item.name} 合成到 ${star + 1} 星！助战加成提升`);
 }
 function drawOne(forceMinRare = false) {
   save.gacha.total += 1;
   save.gacha.sinceSSR += 1;
   let rarity = 'N';
-  if (save.gacha.sinceSSR >= 60) {
+  if (save.gacha.sinceSSR >= PITY_LIMIT) {
     rarity = 'SSR';
   } else {
     const roll = Math.random() * 100;
@@ -466,7 +510,7 @@ function drawOne(forceMinRare = false) {
 }
 function drawCards(count) {
   if (!collectionItems.length) return;
-  const cost = count === 10 ? 90 : 10;
+  const cost = DRAW_COSTS[count];
   if (save.dust < cost) { toast(`灵感不够，还需要 ${cost - save.dust} 点`); return; }
   save.dust -= cost;
   const results = [];
@@ -474,9 +518,7 @@ function drawCards(count) {
     const item = drawOne(count === 10 && i === 9);
     const before = save.collection[item.no] || 0;
     save.collection[item.no] = before + 1;
-    const refund = before > 0 ? rarityInfo[item.rarity].refund : 0;
-    save.dust += refund;
-    results.push({ item, isNew: before === 0, refund });
+    results.push({ item, isNew: before === 0, fragment: before > 0 ? 1 : 0 });
   }
   persist(); refreshMeta(); renderCollection();
   const best = results.reduce((rank, result) => Math.max(rank, ['N', 'R', 'SR', 'SSR'].indexOf(result.item.rarity)), 0);
@@ -484,7 +526,7 @@ function drawCards(count) {
   if (best === 3) playSound('victory'); else playSound('reward');
   $('#gachaResultTitle').textContent = count === 10 ? '十连结果' : '单抽结果';
   $('#gachaResultCards').className = `gacha-result-grid ${count === 1 ? 'single' : ''}`;
-  $('#gachaResultCards').innerHTML = results.map((result, index) => `<article class="gacha-reveal rarity-${result.item.rarity} ${result.isNew ? '' : 'duplicate'}" style="animation-delay:${index * 60}ms"><img src="assets/collection/${result.item.file}" alt="${result.item.name}">${result.isNew ? '<span class="new-tag">NEW</span>' : ''}<h3>${result.item.name}</h3><p class="rarity-tag" style="color:${rarityInfo[result.item.rarity].color}">${rarityInfo[result.item.rarity].label}</p>${result.refund ? `<span class="dup-tag">重复返还 +${result.refund} 灵感</span>` : ''}</article>`).join('');
+  $('#gachaResultCards').innerHTML = results.map((result, index) => `<article class="gacha-reveal rarity-${result.item.rarity} ${result.isNew ? '' : 'duplicate'}" style="animation-delay:${index * 60}ms"><img src="assets/collection/${result.item.file}" alt="${result.item.name}">${result.isNew ? '<span class="new-tag">NEW</span>' : ''}<h3>${result.item.name}</h3><p class="rarity-tag" style="color:${rarityInfo[result.item.rarity].color}">${rarityInfo[result.item.rarity].label}</p>${result.fragment ? '<span class="dup-tag">重复 → 碎片 +1 · 可合成升星</span>' : ''}</article>`).join('');
   $('#gachaDialog').showModal();
 }
 function claimDaily(key) {
@@ -1113,6 +1155,7 @@ $('#draw1').onclick = () => drawCards(1);
 $('#draw10').onclick = () => drawCards(10);
 $('#closeGacha').onclick = () => $('#gachaDialog').close();
 $('#closeItem').onclick = () => $('#itemDialog').close();
+$('#synthBtn').onclick = synthesizeStar;
 $$('#rarityFilters button').forEach(btn => btn.onclick = () => { collectionFilter = btn.dataset.rarity; renderCollection(); });
 $('#closeJournal').onclick = () => $('#journal').close();
 $('#journal').addEventListener('click', e => { if (e.target === $('#journal')) { const r = $('#journal').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('#journal').close(); } });

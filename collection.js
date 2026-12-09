@@ -1,8 +1,8 @@
 window.NAIWA_RARITY = {
-  N: { label: '普通', weight: 58, color: '#9ba48f', refund: 2 },
-  R: { label: '稀有', weight: 29, color: '#75d7b4', refund: 4 },
-  SR: { label: '史诗', weight: 10, color: '#b78cff', refund: 10 },
-  SSR: { label: '传说', weight: 3, color: '#f3d84b', refund: 25 }
+  N: { label: '普通', weight: 58, color: '#9ba48f', starCost: 2 },
+  R: { label: '稀有', weight: 29, color: '#75d7b4', starCost: 2 },
+  SR: { label: '史诗', weight: 10, color: '#b78cff', starCost: 3 },
+  SSR: { label: '传说', weight: 3, color: '#f3d84b', starCost: 3 }
 };
 
 window.NAIWA_COLLECTION = [

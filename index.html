@@ -150,11 +150,11 @@
         <aside class="gacha-panel">
           <div id="gachaMascot" class="gacha-mascot"></div>
           <p class="eyebrow">灵感抽奖</p><h2>把专注变成收藏</h2>
-          <p class="gacha-desc">每次抽奖消耗灵感。品质越高越难遇见，重复收藏会自动返还灵感。</p>
+          <p class="gacha-desc">每次抽奖消耗灵感。品质越高越难遇见；重复收藏不再返还灵感，而是存为记忆碎片，用来合成升星。</p>
           <div id="gachaRates" class="gacha-rates"></div>
-          <div class="gacha-actions"><button id="draw1" class="primary">单抽 <span>10 灵感</span></button><button id="draw10" class="ghost">十连 <span>90 灵感</span></button></div>
-          <div class="pity-row"><span>传说保底</span><div><i id="pityFill"></i></div><b id="pityText">0/60</b></div>
-          <p class="gacha-note">十连第 10 抽必出稀有或以上 · 第 60 抽必出传说</p>
+          <div class="gacha-actions"><button id="draw1" class="primary">单抽 <span>15 灵感</span></button><button id="draw10" class="ghost">十连 <span>135 灵感</span></button></div>
+          <div class="pity-row"><span>传说保底</span><div><i id="pityFill"></i></div><b id="pityText">0/80</b></div>
+          <p class="gacha-note">十连第 10 抽必出稀有或以上 · 第 80 抽必出传说 · 收藏最高 3 星</p>
         </aside>
         <div class="wall-panel">
           <div class="wall-toolbar"><div id="rarityFilters" class="rarity-filters"><button class="selected" data-rarity="all">全部</button><button data-rarity="N">普通</button><button data-rarity="R">稀有</button><button data-rarity="SR">史诗</button><button data-rarity="SSR">传说</button></div><span id="wallCount">0 / 56</span></div>
@@ -220,7 +220,7 @@
   <dialog id="itemDialog" class="item-dialog">
     <button id="closeItem" class="icon-btn" aria-label="关闭收藏详情">×</button>
     <img id="itemImage" alt="" />
-    <div class="item-copy"><span id="itemRarity" class="item-rarity"></span><h2 id="itemName"></h2><p id="itemDesc"></p><small id="itemCount"></small></div>
+    <div class="item-copy"><span id="itemRarity" class="item-rarity"></span><h2 id="itemName"></h2><div id="itemStars" class="item-stars"></div><p id="itemDesc"></p><small id="itemCount"></small><div class="item-synth"><span id="itemFragments"></span><button id="synthBtn" class="primary">合成升星</button></div></div>
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
