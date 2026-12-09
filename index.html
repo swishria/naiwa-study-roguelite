@@ -33,6 +33,7 @@
           <button id="startBtn" class="primary">开始今晚的远征 <span>→</span></button>
           <button id="continueBtn" class="ghost hidden">继续远征</button>
           <button id="collectionHomeBtn" class="ghost">奶蛙收集墙 <span id="collectionProgressHome">0/56</span></button>
+          <button id="petsHomeBtn" class="ghost">宠物陪读 <span id="petProgressHome">0/12</span></button>
           <button id="upgradeHomeBtn" class="ghost">永久成长 <span id="upgradeSummaryHome">斗志 50 · 攻击 ×1.0</span></button>
           <button id="leaderboardHomeBtn" class="ghost">在线排行榜 <span id="lbHomeCount">点击加载</span></button>
         </div>
@@ -110,6 +111,7 @@
             <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="track" cx="100" cy="100" r="90"/><circle id="progressRing" class="progress" cx="100" cy="100" r="90"/></svg>
             <div><small id="timerLabel">准备专注</small><b id="timer">25:00</b><span id="taskLabel">未命名任务</span></div>
           </div>
+          <div id="petCompanion" class="pet-companion hidden"><img id="petCompanionImg" alt="陪读宠物" /><div><small>陪自习</small><b id="petCompanionName">未选择宠物</b></div></div>
           <div id="attackForecast" class="attack-forecast">本次攻击预计 <b>30</b> 伤害 · 可一击击败</div>
           <button id="focusBtn" class="primary focus-btn">开始专注</button>
           <button id="pauseBtn" class="text-btn pause-btn hidden">暂停计时</button>
@@ -160,6 +162,37 @@
         <div class="wall-panel">
           <div class="wall-toolbar"><div id="rarityFilters" class="rarity-filters"><button class="selected" data-rarity="all">全部</button><button data-rarity="N">普通</button><button data-rarity="R">稀有</button><button data-rarity="SR">史诗</button><button data-rarity="SSR">传说</button></div><span id="wallCount">0 / 56</span></div>
           <div id="collectionGrid" class="collection-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="pets" class="screen pets-screen">
+      <div class="collection-top">
+        <button class="back" data-go="home">← 返回大厅</button>
+        <div class="collection-heading"><p class="eyebrow">STUDY COMPANIONS</p><h1>十二生肖宠物</h1><p>转动命运转盘，把一只小家伙接回家，让它陪你度过每一个番茄钟。</p></div>
+        <div class="collection-progress"><b id="petUnique">0</b><span>/ 12 已结识</span><div class="collection-bar"><i id="petProgressFill"></i></div></div>
+      </div>
+      <div class="loadout-bar pet-loadout-bar">
+        <div class="loadout-copy"><p class="eyebrow">陪自习搭档</p><h3>选择 1 只宠物</h3><p id="petLoadoutSummary">还没有选择宠物。抽到之后，点卡片就能让它陪你自习。</p></div>
+        <div id="petLoadout" class="pet-loadout"></div>
+      </div>
+      <div class="pets-layout">
+        <aside class="wheel-panel">
+          <p class="eyebrow">命运转盘</p><h2>转出今晚的搭子</h2>
+          <div class="wheel-wrap">
+            <div class="wheel-pointer"></div>
+            <div id="petWheel" class="pet-wheel"></div>
+            <div class="wheel-hub">转</div>
+          </div>
+          <div id="petRates" class="gacha-rates"></div>
+          <div class="gacha-actions"><button id="petDraw1" class="primary">单抽 <span>20 灵感</span></button><button id="petDraw5" class="ghost">五连 <span>90 灵感</span></button></div>
+          <div class="pity-row"><span>史诗保底</span><div><i id="petPitySrFill"></i></div><b id="petPitySr">0/10</b></div>
+          <div class="pity-row"><span>传说保底</span><div><i id="petPitySsrFill"></i></div><b id="petPitySsr">0/50</b></div>
+          <p class="gacha-note">单抽 20 灵感 · 五连 90 灵感 · 每 10 抽必出史诗以上 · 每 50 抽必出传说</p>
+        </aside>
+        <div class="wall-panel">
+          <div class="wall-toolbar"><div id="petRarityFilters" class="rarity-filters"><button class="selected" data-rarity="all">全部</button><button data-rarity="N">普通</button><button data-rarity="R">稀有</button><button data-rarity="SR">史诗</button><button data-rarity="SSR">传说</button></div><span id="petWallCount">0 / 12</span></div>
+          <div id="petGrid" class="collection-grid pet-grid"></div>
         </div>
       </div>
     </section>
@@ -232,6 +265,16 @@
     <img id="itemImage" alt="" />
     <div class="item-copy"><span id="itemRarity" class="item-rarity"></span><h2 id="itemName"></h2><div id="itemStars" class="item-stars"></div><p id="itemDesc"></p><small id="itemCount"></small><div class="item-synth"><span id="itemFragments"></span><button id="synthBtn" class="primary">合成升星</button></div></div>
   </dialog>
+  <dialog id="petDialog" class="item-dialog pet-detail-dialog">
+    <button id="closePet" class="icon-btn" aria-label="关闭宠物详情">×</button>
+    <img id="petImage" alt="" />
+    <div class="item-copy"><span id="petRarity" class="item-rarity"></span><h2 id="petName"></h2><div id="petStars" class="item-stars"></div><p id="petDesc"></p><small id="petBuffText"></small><p id="petBondNote" class="pet-bond-note"></p><div class="pet-detail-actions"><button id="equipPet" class="primary">选择陪自习</button><button id="unequipPet" class="ghost">卸下</button></div></div>
+  </dialog>
+  <dialog id="petResultDialog" class="gacha-dialog">
+    <div class="gacha-result-head"><p class="eyebrow">转盘结果</p><h2 id="petResultTitle">新的伙伴</h2></div>
+    <div id="petResultCards" class="gacha-result-grid"></div>
+    <button id="closePetResult" class="primary">收下伙伴</button>
+  </dialog>
   <dialog id="scoreDialog" class="score-dialog">
     <button id="closeScore" class="icon-btn" aria-label="关闭成绩提交">×</button>
     <p class="eyebrow">提交远征成绩</p><h2>把今晚写进榜单</h2>
@@ -250,6 +293,7 @@
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
   <script src="collection.js"></script>
+  <script src="pets.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
