@@ -1360,6 +1360,12 @@ function cachedLeaderboard() {
   } catch (_) {}
   return null;
 }
+async function timedFetch(url, options = {}, ms = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try { return await fetch(url, { ...options, signal: controller.signal }); }
+  finally { clearTimeout(timer); }
+}
 async function loadLeaderboard(force) {
   if (lbLoading) return;
   const cached = cachedLeaderboard();
@@ -1370,7 +1376,7 @@ async function loadLeaderboard(force) {
   let loadedFromJson = false;
   // 主路径：JsonStorage 免登录共享榜单
   try {
-    const res = await fetch(JS_GET, { cache: 'no-store' });
+    const res = await timedFetch(JS_GET, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.entries)) throw new Error('返回格式异常');
@@ -1379,7 +1385,7 @@ async function loadLeaderboard(force) {
   } catch (_) {
     // 备用路径：GitHub Issues 榜单
     try {
-      const res = await fetch(LB_API, { headers: { Accept: 'application/vnd.github+json' } });
+      const res = await timedFetch(LB_API, { headers: { Accept: 'application/vnd.github+json' } });
       if (!res.ok) throw new Error(res.status === 403 ? 'GitHub 公开接口暂时限流' : `读取失败（HTTP ${res.status}）`);
       const data = await res.json();
       if (!Array.isArray(data)) throw new Error('返回格式异常');
@@ -1486,8 +1492,14 @@ async function autoSubmitScore() {
   try {
     await submitToJsonStorage(d);
     try { localStorage.removeItem(LB_CACHE_KEY); } catch (_) {}
+    // 先把刚提交的成绩放进列表，弱网下刷新请求再慢也不会看起来像没上榜
+    lbEntries = [d, ...lbEntries.filter(e => !(
+      e.name === d.name && e.at === d.at && e.floor === d.floor &&
+      e.minutes === d.minutes && e.kills === d.kills && e.combo === d.combo
+    ))];
+    renderLeaderboard();
     $('#scoreDialog').close();
-    toast('成绩已上榜！正在刷新榜单…');
+    toast(`成绩已上榜！${d.name} 已加入榜单`);
     await loadLeaderboard(true);
   } catch (err) {
     toast(err.message || '发布失败，请检查网络');
