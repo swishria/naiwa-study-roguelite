@@ -33,6 +33,7 @@
           <button id="startBtn" class="primary">开始今晚的远征 <span>→</span></button>
           <button id="continueBtn" class="ghost hidden">继续远征</button>
           <button id="collectionHomeBtn" class="ghost">奶蛙收集墙 <span id="collectionProgressHome">0/56</span></button>
+          <button id="upgradeHomeBtn" class="ghost">永久成长 <span id="upgradeSummaryHome">斗志 50 · 攻击 ×1.0</span></button>
         </div>
         <div class="feature-row">
           <span><i>01</i> 15 分钟短回合</span>
@@ -94,7 +95,7 @@
       <div class="runbar">
         <div class="floor-info"><span>第 <b id="floor">1</b> 层</span><small id="roomType">普通遭遇</small></div>
         <div class="combo-pill" title="连续完成专注可提升伤害；每 4 轮一次长休息"><span>番茄 <b id="cycle">1</b> · 连击</span><b id="combo">×0</b><div class="combo-dots"><i></i><i></i><i></i><i></i><i></i></div></div>
-        <div class="hpbar"><span>意志</span><div><i id="hpFill"></i></div><b id="hpText">100/100</b></div>
+        <div class="hpbar"><span>斗志</span><div><i id="hpFill"></i></div><b id="hpText">50/50</b></div>
         <button id="quitBtn" class="icon-btn" title="结束远征" aria-label="结束远征">×</button>
       </div>
       <div class="arena">
@@ -112,7 +113,7 @@
           <button id="focusBtn" class="primary focus-btn">开始专注</button>
           <button id="pauseBtn" class="text-btn pause-btn hidden">暂停计时</button>
           <button id="editTaskBtn" class="text-btn hidden">更改专注目标</button>
-          <button id="giveUpFocus" class="text-btn hidden">提前结算（伤害减半，连击清零）</button>
+          <button id="giveUpFocus" class="text-btn hidden">提前结算（剩余每分钟扣 1 斗志）</button>
           <p id="buffLine" class="buff-line">完成专注后进入休息，再开始下一轮。</p>
         </div>
         <aside class="companion-panel">
@@ -125,11 +126,25 @@
       </div>
     </section>
 
+    <section id="upgrade" class="screen upgrade-screen">
+      <div class="upgrade-top">
+        <button class="back" data-go="home">← 返回大厅</button>
+        <div class="upgrade-heading"><p class="eyebrow">NAIWA TRAINING</p><h1>奶蛙训练室</h1><p>用灵感永久强化下一次远征。升级只影响新开的远征，不会改动进行中的存档。</p></div>
+        <div class="upgrade-dust"><span>可用灵感</span><b id="upgradeDust">0</b></div>
+      </div>
+      <div id="upgradeGrid" class="upgrade-grid"></div>
+      <p class="upgrade-note">基础属性决定开局，倍率会放大所有加成。四项都升到 10 级后，才算真正毕业。</p>
+    </section>
+
     <section id="collection" class="screen collection-screen">
       <div class="collection-top">
         <button class="back" data-go="home">← 返回大厅</button>
         <div class="collection-heading"><p class="eyebrow">NAIWA MUSEUM</p><h1>奶蛙收集墙</h1><p>用专注换来的灵感抽奖，把这 56 只奶蛙家族成员一张张接回家。</p></div>
         <div class="collection-progress"><b id="colUnique">0</b><span>/ 56 已收集</span><div class="collection-bar"><i id="colProgressFill"></i></div></div>
+      </div>
+      <div class="loadout-bar">
+        <div class="loadout-copy"><p class="eyebrow">助战收藏</p><h3>3 个助战槽位</h3><p id="loadoutSummary">装备已收集的奶蛙，为下一次远征提供永久加成。</p></div>
+        <div id="loadoutSlots" class="loadout-slots"></div>
       </div>
       <div class="collection-layout">
         <aside class="gacha-panel">
@@ -189,6 +204,13 @@
     <p class="eyebrow">切换目标</p><h2>这一轮想专注什么？</h2>
     <input id="taskDialogInput" maxlength="32" placeholder="例如：整理第三章笔记" />
     <div class="task-dialog-actions"><button id="cancelTaskDialog" class="ghost">取消</button><button id="confirmTaskDialog" class="primary">保存目标</button></div>
+  </dialog>
+  <dialog id="slotDialog" class="slot-dialog">
+    <button id="closeSlot" class="icon-btn" aria-label="关闭助战槽">×</button>
+    <p class="eyebrow">助战槽位</p><h2 id="slotTitle">选择收藏</h2>
+    <p id="slotHint" class="slot-hint"></p>
+    <div id="slotOptions" class="slot-options"></div>
+    <button id="clearSlot" class="ghost">卸下当前收藏</button>
   </dialog>
   <dialog id="gachaDialog" class="gacha-dialog">
     <div class="gacha-result-head"><p class="eyebrow">抽奖结果</p><h2 id="gachaResultTitle">新的收藏</h2></div>

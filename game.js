@@ -15,17 +15,17 @@ const bosses = [
 ];
 const rewards = [
   { id: 'flow', icon: '≈', name: '心流余波', desc: '下一次攻击伤害 +35%。', rare: '普通', max: 4, tags: ['延时收益'] },
-  { id: 'pomodoro', icon: '◴', name: '番茄超载', desc: '基础伤害 +10，立刻恢复 8 点意志。', rare: '普通', max: 5, tags: ['伤害', '恢复'] },
+  { id: 'pomodoro', icon: '◴', name: '番茄超载', desc: '基础伤害 +10，立刻恢复 8 点斗志。', rare: '普通', max: 5, tags: ['伤害', '恢复'] },
   { id: 'clarity', icon: '✧', name: '澄明一刻', desc: '每次攻击有 20% 概率造成双倍暴击。', rare: '稀有', max: 3, tags: ['暴击'] },
   { id: 'shield', icon: '⬡', name: '自律护盾', desc: '每回合受到的反噬伤害 -5。', rare: '普通', max: 4, tags: ['防御'] },
   { id: 'snowball', icon: '❉', name: '复利效应', desc: '每深入一层，永久增加 4 点伤害。', rare: '稀有', max: 4, tags: ['成长'] },
-  { id: 'secondwind', icon: '↻', name: '再来五分钟', desc: '意志低于 40% 时，攻击伤害 +60%。', rare: '史诗', max: 1, tags: ['绝地反击'] },
+  { id: 'secondwind', icon: '↻', name: '再来五分钟', desc: '斗志低于 40% 时，攻击伤害 +60%。', rare: '史诗', max: 1, tags: ['绝地反击'] },
   { id: 'deepwork', icon: '◆', name: '深度工作', desc: '首领战造成的伤害 +50%。', rare: '史诗', max: 2, tags: ['首领'] },
   { id: 'curiosity', icon: '?', name: '好奇心', desc: '每次击败怪物额外获得 3 点灵感。', rare: '稀有', max: 3, tags: ['经济'] },
   { id: 'momentum', icon: '»', name: '连击放大器', desc: '每层连击的伤害加成额外 +5%。', rare: '稀有', max: 3, tags: ['连击'] },
   { id: 'firststrike', icon: '➤', name: '先声夺人', desc: '每只怪物的第一击伤害 +50%。', rare: '普通', max: 3, tags: ['爆发'] },
   { id: 'focusmaster', icon: '◎', name: '专注大师', desc: '基础伤害 +8，让每次专注更锋利。', rare: '普通', max: 5, tags: ['稳定伤害'] },
-  { id: 'ironwill', icon: '♜', name: '钢铁意志', desc: '意志上限 +20，并立刻恢复 20 点。', rare: '稀有', max: 3, tags: ['生存', '成长'] },
+  { id: 'ironwill', icon: '♜', name: '钢铁意志', desc: '斗志上限 +20，并立刻恢复 20 点。', rare: '稀有', max: 3, tags: ['生存', '成长'] },
   { id: 'lucky', icon: '☘', name: '蛙来运转', desc: '每次攻击有 15% 概率造成三倍伤害。', rare: '史诗', max: 1, tags: ['幸运'] },
   { id: 'nightowl', icon: '☾', name: '深夜 buff', desc: '21:00–05:00 之间，攻击伤害 +20%。', rare: '稀有', max: 2, tags: ['时段'] },
   { id: 'scholarship', icon: '✦', name: '小目标奖学金', desc: '每击败第 3、6、9…层的怪物，额外获得 12 灵感。', rare: '稀有', max: 2, tags: ['经济', '里程碑'] }
@@ -42,14 +42,14 @@ const setDefs = {
   flow: { name: '心流', color: '#75d7b4', desc: '3件：伤害 +8% · 5件：伤害 +15%' },
   focus: { name: '专注', color: '#f3d84b', desc: '3件：基础伤害 +6 · 5件：基础伤害 +12' },
   crit: { name: '锋芒', color: '#ed705c', desc: '3件：暴击率 +10% · 5件：暴击变为 2.5 倍' },
-  guard: { name: '自律', color: '#8bc34a', desc: '3件：反噬 -3 · 5件：休息多恢复 5 意志' },
+  guard: { name: '自律', color: '#8bc34a', desc: '3件：反噬 -3 · 5件：休息多恢复 5 斗志' },
   economy: { name: '灵感', color: '#c69cff', desc: '3件：胜利灵感 +3 · 5件：胜利灵感 +8' },
   combo: { name: '连击', color: '#e5b85c', desc: '3件：连击伤害额外 +5%' }
 };
 const routeTemplates = [
   { id: 'normal', icon: '◉', name: '普通遭遇', desc: '稳定推进，击败后获得常规奖励。', hp: 1, dust: 0, tags: ['稳定', '常规奖励'] },
   { id: 'elite', icon: '◆', name: '精英挑战', desc: '敌人生命 +35%，但奖励必出史诗或以上。', hp: 1.35, dust: 8, elite: true, tags: ['高风险', '必出史诗'] },
-  { id: 'supply', icon: '✚', name: '补给站', desc: '先恢复 25 点意志，敌人生命 -10%。', hp: .9, dust: 0, heal: 25, tags: ['恢复 25', '敌人变弱'] },
+  { id: 'supply', icon: '✚', name: '补给站', desc: '先恢复 25 点斗志，敌人生命 -10%。', hp: .9, dust: 0, heal: 25, tags: ['恢复 25', '敌人变弱'] },
   { id: 'event', icon: '?', name: '未知事件', desc: '随机获得一个祝福或代价，赌一把今晚的运气。', hp: 1, dust: 0, event: true, tags: ['随机', '可能赚'] },
   { id: 'treasure', icon: '✦', name: '灵感宝箱', desc: '立即获得 12 灵感，敌人生命 +10%。', hp: 1.1, dust: 12, tags: ['+12 灵感', '敌人变强'] }
 ];
@@ -60,11 +60,29 @@ const bossRoutes = [
 ];
 const eventEffects = [
   { text: '捡到一页旧笔记，获得 15 灵感。', apply: r => { r.route.dust += 15; } },
-  { text: '在休息室眯了一会儿，恢复 20 意志。', apply: r => { r.hp = Math.min(r.maxHp, r.hp + 20); } },
+  { text: '在休息室眯了一会儿，恢复 20 斗志。', apply: r => { r.hp = Math.min(r.maxHp, r.hp + 20); } },
   { text: '找到一条捷径，本层敌人生命 -15%。', apply: r => { r.route.hp *= .85; } },
   { text: '灵感爆发，本层首击额外 +30%。', apply: r => { r.route.firstHit = .3; } },
-  { text: '走错了一段路，意志 -10，但获得 25 灵感。', apply: r => { r.hp = Math.max(1, r.hp - 10); r.route.dust += 25; } }
+  { text: '走错了一段路，斗志 -10，但获得 25 灵感。', apply: r => { r.hp = Math.max(1, r.hp - 10); r.route.dust += 25; } }
 ];
+const upgradeDefs = {
+  hp: { name: '基础斗志', icon: '♥', max: 10, base: 50, step: 5, cost: level => 20 + level * 15, desc: '每级让开局斗志 +5。' },
+  atk: { name: '基础攻击', icon: '➤', max: 10, base: 30, step: 3, cost: level => 20 + level * 15, desc: '每级让基础攻击 +3。' },
+  hpMult: { name: '斗志倍率', icon: '⬡', max: 10, base: 1, step: .05, cost: level => 25 + level * 20, desc: '每级让最终斗志 +5%。' },
+  atkMult: { name: '攻击倍率', icon: '✦', max: 10, base: 1, step: .05, cost: level => 25 + level * 20, desc: '每级让最终攻击 +5%。' }
+};
+const SLOT_UNLOCK_COSTS = [0, 60, 150];
+const COLLECTION_BASE_BUFF = {
+  N: { hp: 3, atk: .01 },
+  R: { hp: 4, atk: .02 },
+  SR: { hp: 6, atk: .03 },
+  SSR: { hp: 8, atk: .05 }
+};
+const COLLECTION_TAG_BUFF = {
+  '美食': { hp: 2, atk: 0 }, '学习': { hp: 0, atk: .01 }, '日常': { hp: 1, atk: 0 },
+  '睡眠': { hp: 2, atk: 0 }, '奇幻': { hp: 0, atk: .01 }, '节日': { hp: 0, atk: .01 },
+  '传说': { hp: 0, atk: .02 }
+};
 const dailyQuestDefs = [
   { key: 'round', title: '完成 1 次专注', target: 1, reward: 5, metric: 'rounds', unit: '次' },
   { key: 'wins', title: '击败 3 只拖延怪', target: 3, reward: 10, metric: 'wins', unit: '只' },
@@ -99,6 +117,14 @@ function loadSave() {
   data.totalWins = Number(data.totalWins) || 0;
   data.badges = Array.isArray(data.badges) ? data.badges : [];
   data.reflections = Array.isArray(data.reflections) ? data.reflections : [];
+  data.upgrades = data.upgrades && typeof data.upgrades === 'object' ? data.upgrades : {};
+  Object.keys(upgradeDefs).forEach(key => { data.upgrades[key] = Math.max(0, Math.min(upgradeDefs[key].max, Number(data.upgrades[key]) || 0)); });
+  data.collectionSlots = data.collectionSlots && typeof data.collectionSlots === 'object' ? data.collectionSlots : {};
+  data.collectionSlots.unlocked = Array.isArray(data.collectionSlots.unlocked) ? data.collectionSlots.unlocked.slice(0, 3) : [true, false, false];
+  while (data.collectionSlots.unlocked.length < 3) data.collectionSlots.unlocked.push(false);
+  data.collectionSlots.unlocked[0] = true;
+  data.collectionSlots.equipped = Array.isArray(data.collectionSlots.equipped) ? data.collectionSlots.equipped.slice(0, 3) : [null, null, null];
+  while (data.collectionSlots.equipped.length < 3) data.collectionSlots.equipped.push(null);
   data.collection = data.collection && typeof data.collection === 'object' ? data.collection : {};
   data.gacha = data.gacha && typeof data.gacha === 'object' ? data.gacha : {};
   data.gacha.sinceSSR = Number(data.gacha.sinceSSR) || 0;
@@ -124,6 +150,38 @@ let timerRingTotal = 0;
 let reflectionNext = null;
 const collectionItems = Array.isArray(window.NAIWA_COLLECTION) ? window.NAIWA_COLLECTION : [];
 const rarityInfo = window.NAIWA_RARITY || {};
+function collectionItemBuff(item) {
+  if (!item) return { hp: 0, atk: 0 };
+  const base = COLLECTION_BASE_BUFF[item.rarity] || { hp: 0, atk: 0 };
+  const tag = COLLECTION_TAG_BUFF[item.tag] || { hp: 0, atk: 0 };
+  return { hp: base.hp + tag.hp, atk: base.atk + tag.atk };
+}
+function buffText(buff) {
+  const parts = [];
+  if (buff.hp) parts.push(`斗志 +${buff.hp}`);
+  if (buff.atk) parts.push(`攻击 +${Math.round(buff.atk * 100)}%`);
+  return parts.join(' · ') || '无加成';
+}
+function getLoadoutBuffs() {
+  const total = { hp: 0, atk: 0 };
+  save.collectionSlots.equipped.forEach((no, index) => {
+    if (!save.collectionSlots.unlocked[index] || !no || !(save.collection[no] || 0)) return;
+    const item = collectionItems.find(x => x.no === Number(no));
+    const buff = collectionItemBuff(item);
+    total.hp += buff.hp;
+    total.atk += buff.atk;
+  });
+  return total;
+}
+function getPermanentStats() {
+  const up = save.upgrades;
+  const loadout = getLoadoutBuffs();
+  const baseHp = 50 + (up.hp || 0) * 5 + loadout.hp;
+  const baseAtk = 30 + (up.atk || 0) * 3;
+  const hpMult = 1 + (up.hpMult || 0) * .05;
+  const atkMult = 1 + (up.atkMult || 0) * .05 + loadout.atk;
+  return { baseHp, maxHp: Math.round(baseHp * hpMult), baseAtk, attackMult: atkMult, loadout };
+}
 
 function persist() {
   try { localStorage.setItem('studyRogueSave', JSON.stringify(save)); } catch (_) {}
@@ -212,6 +270,8 @@ function hydrateRun(r) {
   r.kills = Number(r.kills) || 0;
   r.dust = Number(r.dust) || 0;
   r.focusMinutes = Number(r.focusMinutes) || 0;
+  r.baseAttack = Number(r.baseAttack) || 30;
+  r.attackMult = Number(r.attackMult) || 1;
   r.breakMinutes = Number(r.breakMinutes) || 0;
   r.completedFocus = Number(r.completedFocus) || 0;
   r.completedBreaks = Number(r.completedBreaks) || 0;
@@ -238,6 +298,8 @@ function refreshMeta() {
   $('#soundBtn').textContent = save.sound ? '♪' : '×';
   const unique = collectionItems.filter(item => (save.collection[item.no] || 0) > 0).length;
   $('#collectionProgressHome').textContent = `${unique}/${collectionItems.length}`;
+  const stats = getPermanentStats();
+  $('#upgradeSummaryHome').textContent = `斗志 ${stats.maxHp} · 攻击 ×${stats.attackMult.toFixed(2)}`;
   renderDaily();
 }
 function renderDaily() {
@@ -251,6 +313,80 @@ function renderDaily() {
   }).join('');
   $$('[data-claim]').forEach(btn => btn.onclick = () => claimDaily(btn.dataset.claim));
 }
+function upgradeValue(key, level) {
+  const def = upgradeDefs[key];
+  return def.base + def.step * level;
+}
+function upgradeValueText(key, level) {
+  const value = upgradeValue(key, level);
+  return key.endsWith('Mult') ? `×${value.toFixed(2)}` : String(Math.round(value));
+}
+function renderUpgrades() {
+  const stats = getPermanentStats();
+  $('#upgradeDust').textContent = save.dust;
+  $('#upgradeSummaryHome').textContent = `斗志 ${stats.maxHp} · 攻击 ×${stats.attackMult.toFixed(2)}`;
+  $('#upgradeGrid').innerHTML = Object.entries(upgradeDefs).map(([key, def]) => {
+    const level = save.upgrades[key] || 0;
+    const maxed = level >= def.max;
+    const cost = def.cost(level);
+    return `<article class="upgrade-card"><span class="upgrade-icon">${def.icon}</span><h3>${def.name}</h3><p>${def.desc}</p><div class="upgrade-value">${upgradeValueText(key, level)}<small>Lv.${level}</small></div><div class="upgrade-next">${maxed ? '已达到最高等级' : `下一级：${upgradeValueText(key, level + 1)}`}</div><div class="upgrade-bar"><i style="width:${level / def.max * 100}%"></i></div><button class="ghost" data-upgrade="${key}" ${maxed || save.dust < cost ? 'disabled' : ''}>${maxed ? '已满级' : `升级 · ${cost} 灵感`}</button></article>`;
+  }).join('');
+  $$('#upgradeGrid [data-upgrade]').forEach(btn => btn.onclick = () => buyUpgrade(btn.dataset.upgrade));
+}
+function buyUpgrade(key) {
+  const def = upgradeDefs[key];
+  if (!def) return;
+  const level = save.upgrades[key] || 0;
+  if (level >= def.max) return;
+  const cost = def.cost(level);
+  if (save.dust < cost) { toast(`灵感不够，还需要 ${cost - save.dust} 点`); return; }
+  save.dust -= cost;
+  save.upgrades[key] = level + 1;
+  persist(); refreshMeta(); renderUpgrades(); playSound('reward');
+  toast(`${def.name} 升到 Lv.${level + 1}，下一次远征生效`);
+}
+function renderLoadout() {
+  const buffs = getLoadoutBuffs();
+  const summary = buffs.hp || buffs.atk ? `助战加成：${buffText(buffs)}` : '装备已收集的奶蛙，为下一次远征提供永久加成。';
+  $('#loadoutSummary').textContent = summary;
+  $('#loadoutSlots').innerHTML = save.collectionSlots.equipped.map((no, index) => {
+    const unlocked = save.collectionSlots.unlocked[index];
+    if (!unlocked) return `<button class="loadout-slot locked" data-slot="${index}"><span class="slot-lock">✦</span><span><b>槽位 ${index + 1} 未开启</b>消耗 ${SLOT_UNLOCK_COSTS[index]} 灵感开启</span></button>`;
+    const item = collectionItems.find(x => x.no === Number(no));
+    if (!item || !(save.collection[item.no] || 0)) return `<button class="loadout-slot empty" data-slot="${index}">＋ 选择收藏<br><span>槽位 ${index + 1}</span></button>`;
+    return `<button class="loadout-slot" data-slot="${index}"><img src="assets/collection/${item.file}" alt="${item.name}"><span><b>${item.name}</b>${buffText(collectionItemBuff(item))}</span></button>`;
+  }).join('');
+  $$('#loadoutSlots [data-slot]').forEach(btn => btn.onclick = () => openSlotDialog(Number(btn.dataset.slot)));
+}
+let slotEditing = 0;
+function openSlotDialog(index) {
+  slotEditing = index;
+  if (!save.collectionSlots.unlocked[index]) {
+    const cost = SLOT_UNLOCK_COSTS[index];
+    if (save.dust < cost) { toast(`开启这个槽位还需要 ${cost - save.dust} 点灵感`); return; }
+    if (!confirm(`消耗 ${cost} 灵感开启第 ${index + 1} 个助战槽位？`)) return;
+    save.dust -= cost;
+    save.collectionSlots.unlocked[index] = true;
+    persist(); refreshMeta(); renderCollection(); playSound('reward');
+    toast(`第 ${index + 1} 个助战槽位已开启`);
+    return;
+  }
+  const equipped = save.collectionSlots.equipped[index];
+  $('#slotTitle').textContent = `第 ${index + 1} 个助战槽`;
+  $('#slotHint').textContent = '选择一只已收集的奶蛙。相同收藏不能重复装备，加成只在新远征生效。';
+  const owned = collectionItems.filter(item => (save.collection[item.no] || 0) > 0);
+  $('#slotOptions').innerHTML = owned.length ? owned.map(item => {
+    const other = save.collectionSlots.equipped.findIndex((no, slot) => slot !== index && Number(no) === item.no);
+    return `<button class="slot-option ${equipped === item.no ? 'equipped' : ''}" data-no="${item.no}" ${other >= 0 ? 'disabled' : ''}><img src="assets/collection/${item.file}" alt="${item.name}"><b>${item.name}</b><span>${other >= 0 ? `已在槽位 ${other + 1}` : buffText(collectionItemBuff(item))}</span></button>`;
+  }).join('') : '<p class="reflect-empty">还没有可装备的收藏，先去抽奖吧。</p>';
+  $$('#slotOptions [data-no]').forEach(btn => btn.onclick = () => {
+    save.collectionSlots.equipped[index] = Number(btn.dataset.no);
+    persist(); refreshMeta(); renderCollection(); playSound('reward'); $('#slotDialog').close();
+    toast(`已装备：${collectionItems.find(x => x.no === Number(btn.dataset.no)).name}`);
+  });
+  $('#clearSlot').style.display = equipped ? 'block' : 'none';
+  $('#slotDialog').showModal();
+}
 function renderCollection() {
   if (!collectionItems.length) return;
   const unique = collectionItems.filter(item => (save.collection[item.no] || 0) > 0).length;
@@ -258,6 +394,7 @@ function renderCollection() {
   $('#colProgressFill').style.width = unique / collectionItems.length * 100 + '%';
   $('#collectionProgressHome').textContent = `${unique}/${collectionItems.length}`;
   $('#wallCount').textContent = `${unique} / ${collectionItems.length} 已收集`;
+  renderLoadout();
   $('#gachaMascot').innerHTML = mascotMarkup('naidan');
   $('#gachaRates').innerHTML = ['N', 'R', 'SR', 'SSR'].map(key => `<div class="rate-pill rarity-${key}"><span>${rarityInfo[key].label}</span><b>${rarityInfo[key].weight}%</b></div>`).join('');
   $('#draw1').disabled = save.dust < 10;
@@ -305,7 +442,7 @@ function openCollectionItem(item) {
   $('#itemRarity').style.color = info.color;
   $('#itemName').textContent = item.name;
   $('#itemDesc').textContent = item.desc;
-  $('#itemCount').textContent = `已拥有 ×${save.collection[item.no] || 0} · ${item.tag}`;
+  $('#itemCount').textContent = `已拥有 ×${save.collection[item.no] || 0} · ${item.tag} · ${buffText(collectionItemBuff(item))}`;
   $('#itemDialog').showModal();
 }
 function drawOne(forceMinRare = false) {
@@ -395,8 +532,9 @@ function newRun() {
   localStorage.removeItem('focusPaused');
   timerPaused = false;
   pausedRemaining = 0;
+  const stats = getPermanentStats();
   run = hydrateRun({
-    floor: 1, hp: 100, maxHp: 100,
+    floor: 1, hp: stats.maxHp, maxHp: stats.maxHp, baseAttack: stats.baseAtk, attackMult: stats.attackMult,
     task: $('#taskInput').value.trim() || '今晚的学习任务',
     minutes: selectedMin, mode: selectedMode,
     focusMinutes: 0, breakMinutes: 0, completedFocus: 0, completedBreaks: 0, phase: 'focus',
@@ -443,7 +581,7 @@ function chooseRoute(index) {
   }
   if (route.heal) {
     run.hp = Math.min(run.maxHp, run.hp + route.heal);
-    toast(`补给完成：意志 +${route.heal}`);
+    toast(`补给完成：斗志 +${route.heal}`);
     run.route.heal = 0;
   }
   if (route.id === 'treasure') {
@@ -485,7 +623,7 @@ function loadBattle() {
   const isBreak = run.phase === 'break';
   const routeName = run.route ? run.route.name : '';
   $('#floor').textContent = run.floor;
-  $('#roomType').textContent = isBreak ? (isLongBreak() ? '长休息 · 恢复意志' : '短休息 · 放松一下') : run.floor % 5 === 0 ? `首领战${routeName ? ' · ' + routeName : ''}` : routeName || '普通遭遇';
+  $('#roomType').textContent = isBreak ? (isLongBreak() ? '长休息 · 恢复斗志' : '短休息 · 放松一下') : run.floor % 5 === 0 ? `首领战${routeName ? ' · ' + routeName : ''}` : routeName || '普通遭遇';
   $('#enemyName').textContent = e.name;
   $('#enemyIcon').textContent = e.icon;
   $('#enemyIntent').textContent = e.intent;
@@ -523,7 +661,7 @@ function updateBars() {
 function fmt(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
 function baseDamage() {
-  let dmg = 30 + (run.floor - 1) * 3 + (run.build.pomodoro || 0) * 10 + (run.build.focusmaster || 0) * 8 + (run.floor - 1) * (run.build.snowball || 0) * 4;
+  let dmg = (run.baseAttack || 30) + (run.floor - 1) * 3 + (run.build.pomodoro || 0) * 10 + (run.build.focusmaster || 0) * 8 + (run.floor - 1) * (run.build.snowball || 0) * 4;
   if (hasSet('focus', 3)) dmg += 6;
   if (hasSet('focus', 5)) dmg += 12;
   if (run.combo > 0) dmg *= 1 + Math.min(run.combo - 1, 5) * .12 + (run.build.momentum || 0) * .05 + (hasSet('combo', 3) ? .05 : 0);
@@ -536,6 +674,7 @@ function baseDamage() {
   if (!run.opened && run.route && run.route.firstHit) dmg *= 1 + run.route.firstHit;
   const h = new Date().getHours();
   if ((h >= 21 || h < 5) && run.build.nightowl) dmg *= 1.2;
+  dmg *= (run.attackMult || 1);
   return Math.round(dmg);
 }
 function updateForecast(ratio = 1) {
@@ -543,7 +682,7 @@ function updateForecast(ratio = 1) {
   if (run.phase === 'break') {
     el.textContent = isLongBreak() ? '长休息 · 让大脑真正慢下来' : '短休息 · 不攻击，只恢复';
     el.classList.remove('lethal');
-    $('#buffLine').textContent = '休息完成后恢复 5 点意志，再进入下一轮专注。';
+    $('#buffLine').textContent = '休息完成后恢复 5 点斗志，再进入下一轮专注。';
     return;
   }
   const dmg = Math.round(baseDamage() * ratio);
@@ -569,10 +708,10 @@ function resetTimer() {
   $('#pauseBtn').classList.add('hidden');
   $('#editTaskBtn').classList.remove('hidden');
   $('#giveUpFocus').classList.add('hidden');
-  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（伤害减半，连击清零）';
+  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（剩余每分钟扣 1 斗志）';
   $('#timerLabel').textContent = isBreak ? (isLongBreak() ? '准备长休息' : '准备休息') : '准备专注';
   $('#taskLabel').textContent = isBreak ? (isLongBreak() ? '长休息 · 离开屏幕走走' : '短休息 · 喝口水，放松眼睛') : run.task;
-  $('#roomType').textContent = isBreak ? (isLongBreak() ? '长休息 · 恢复意志' : '短休息 · 放松一下') : run.floor % 5 === 0 ? `首领战${run.route ? ' · ' + run.route.name : ''}` : run.route ? run.route.name : '普通遭遇';
+  $('#roomType').textContent = isBreak ? (isLongBreak() ? '长休息 · 恢复斗志' : '短休息 · 放松一下') : run.floor % 5 === 0 ? `首领战${run.route ? ' · ' + run.route.name : ''}` : run.route ? run.route.name : '普通遭遇';
   $('#companionTitle').textContent = isBreak ? (isLongBreak() ? '长休息时间' : '短休息时间') : run.combo > 0 ? `连击 ×${run.combo} · 状态火热` : '专注搭子已就位';
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'small');
   document.title = '深夜自习室 · 奶蛙陪读';
@@ -588,7 +727,7 @@ function renderPausedTimer() {
   $('#pauseBtn').classList.add('hidden');
   $('#editTaskBtn').classList.add('hidden');
   $('#giveUpFocus').classList.remove('hidden');
-  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（伤害减半，连击清零）';
+  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（剩余每分钟扣 1 斗志）';
   $('#timerLabel').textContent = '已暂停';
   $('#battleSpeech').textContent = isBreak ? '休息已暂停。准备好再继续，不着急。' : '计时已暂停。处理完手头的事，再回来继续这一轮。';
   $('#companionTitle').textContent = '已暂停';
@@ -628,7 +767,7 @@ function startTimer(remainingOverride) {
   $('#pauseBtn').textContent = '暂停计时';
   $('#editTaskBtn').classList.add('hidden');
   $('#giveUpFocus').classList.remove('hidden');
-  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（伤害减半，连击清零）';
+  $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（剩余每分钟扣 1 斗志）';
   $('#timerLabel').textContent = isBreak ? (isLongBreak() ? '长休息中' : '休息中') : '保持心流';
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'focus');
   $('#battleSpeech').textContent = isBreak ? '奶蛋正在充电。你也起来走走、喝口水吧。' : '小奶蛙安静陪读中。现在只看眼前这一件事。';
@@ -662,7 +801,7 @@ function finishBreak(early) {
     const heal = 5 + (hasSet('guard', 5) ? 5 : 0);
     run.hp = Math.min(run.maxHp, run.hp + heal);
     playSound('reward');
-    toast(`休息完成：意志 +${heal}，准备下一轮专注`);
+    toast(`休息完成：斗志 +${heal}，准备下一轮专注`);
   } else {
     beep(420, .08);
     toast('已跳过休息，直接开始下一轮');
@@ -685,7 +824,8 @@ function finishFocus(early) {
   localStorage.removeItem('focusPaused');
   const remaining = timerPaused ? pausedRemaining : Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
   const elapsedSeconds = Math.max(0, (run._timerOriginal || phaseSeconds()) - remaining);
-  const credited = early ? Math.max(1, Math.round(elapsedSeconds / 60)) : run.minutes;
+  const credited = early ? Math.floor(elapsedSeconds / 60) : run.minutes;
+  const penalty = early ? Math.ceil(remaining / 60) : 0;
   timerPaused = false;
   pausedRemaining = 0;
   timerEndAt = 0;
@@ -693,7 +833,7 @@ function finishFocus(early) {
   run.focusMinutes += credited;
   save.totalFocus = (save.totalFocus || 0) + credited;
   save.daily.minutes += credited;
-  save.daily.rounds += 1;
+  if (!early || credited > 0) save.daily.rounds += 1;
   run.combo = early ? 0 : run.combo + 1;
   if (!early) run.completedFocus += 1;
   run.maxCombo = Math.max(run.maxCombo, run.combo);
@@ -704,17 +844,23 @@ function finishFocus(early) {
   run.flow = false;
   run.opened = true;
   run.enemyHp -= dmg;
+  if (early) run.hp -= penalty;
   updateBars(); updateForecast(ratio);
   $('#focusBtn').textContent = early ? '已提前结算' : '专注完成';
   $('#timerLabel').textContent = early ? '本次专注已结算' : '干得漂亮';
   document.title = '专注完成 · 奶蛙为你鼓掌';
   $('#enemyAura').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-12px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 360 });
   playSound(early ? 'click' : 'victory');
-  $('#battleSpeech').textContent = critText || (early ? '提前结算也值得记录，下次试试完整专注。' : `这一击 ${dmg} 点！真实专注真的会变成力量。`);
-  mascotReact('#battleMascot', critText ? 'cheer' : early ? 'wink' : 'happy');
+  $('#battleSpeech').textContent = critText || (early ? `提前结算：剩余 ${penalty} 分钟，斗志 -${penalty}。` : `这一击 ${dmg} 点！真实专注真的会变成力量。`);
+  mascotReact('#battleMascot', critText ? 'cheer' : early ? 'sad' : 'happy');
   if (critText) toast(critText);
+  if (early) toast(`提前结算：剩余 ${penalty} 分钟，斗志 -${penalty}`);
   run.phase = early ? 'focus' : 'break';
   persist();
+  if (early && run.hp <= 0) {
+    setTimeout(() => endRun(false), 900);
+    return;
+  }
   setTimeout(() => {
     if (!run) { settling = false; return; }
     const resolve = () => {
@@ -766,9 +912,9 @@ function enemyTurn() {
   run.hp -= hit;
   updateBars();
   playSound('hurt');
-  $('#battleSpeech').textContent = `被拖延反噬了 ${hit} 点意志。没关系，下一轮把连击接回来。`;
+  $('#battleSpeech').textContent = `被拖延反噬了 ${hit} 点斗志。没关系，下一轮把连击接回来。`;
   mascotReact('#battleMascot', 'sad');
-  toast(`走神反噬：意志 -${hit}`);
+  toast(`走神反噬：斗志 -${hit}`);
   if (run.hp <= 0) { setTimeout(() => endRun(false), 650); return; }
   resetTimer();
   persist();
@@ -905,11 +1051,12 @@ function endRun() {
     save.lastStudy = today;
   }
   const newBadges = checkBadges();
+  const exhausted = run.hp <= 0;
   save.activeRun = null; persist();
-  $('#resultMascot').innerHTML = mascotMarkup(run.focusMinutes ? 'cheer' : 'sad');
-  $('#resultEyebrow').textContent = run.focusMinutes ? '本次远征结束 · 真实进度已保存' : '本次远征结束';
-  $('#resultTitle').textContent = run.focusMinutes ? (run.kills >= 5 ? '你比拖延症更强。' : '今晚的你，真的很不错。') : '先坐下来，就值得骄傲。';
-  $('#resultDesc').textContent = run.focusMinutes ? `“${run.task}”留下了真实进度。奶蛙把每一次专注都记在了手账里，明天也一起吧。` : '远征可以暂时搁置，但奶蛙会在这里等你。下次从一个短回合开始也很好。';
+  $('#resultMascot').innerHTML = mascotMarkup(run.focusMinutes && !exhausted ? 'cheer' : 'sad');
+  $('#resultEyebrow').textContent = exhausted ? '斗志耗尽 · 本次远征结束' : run.focusMinutes ? '本次远征结束 · 真实进度已保存' : '本次远征结束';
+  $('#resultTitle').textContent = exhausted ? '斗志耗尽了，先休息一下。' : run.focusMinutes ? (run.kills >= 5 ? '你比拖延症更强。' : '今晚的你，真的很不错。') : '先坐下来，就值得骄傲。';
+  $('#resultDesc').textContent = exhausted ? '提前结算会按剩余分钟扣斗志。下次可以从更短的回合开始，或者先升级基础斗志再来。' : run.focusMinutes ? `“${run.task}”留下了真实进度。奶蛙把每一次专注都记在了手账里，明天也一起吧。` : '远征可以暂时搁置，但奶蛙会在这里等你。下次从一个短回合开始也很好。';
   $('#statFocus').textContent = Math.round(run.focusMinutes * 10) / 10;
   $('#statFloor').textContent = run.kills;
   $('#statDust').textContent = run.dust;
@@ -920,6 +1067,7 @@ function endRun() {
   show('result'); refreshMeta();
   if (run.focusMinutes) { confetti(34); playSound('victory'); }
   run = null;
+  settling = false;
 }
 function openJournal() {
   $('#journalFocus').textContent = save.totalFocus || 0;
@@ -955,6 +1103,12 @@ $('#soundBtn').onclick = () => { save.sound = !save.sound; persist(); refreshMet
 $('#journalBtn').onclick = openJournal;
 $('#openJournalHome').onclick = openJournal;
 $('#collectionHomeBtn').onclick = () => { show('collection'); renderCollection(); };
+$('#upgradeHomeBtn').onclick = () => { show('upgrade'); renderUpgrades(); };
+$('#closeSlot').onclick = () => $('#slotDialog').close();
+$('#clearSlot').onclick = () => {
+  save.collectionSlots.equipped[slotEditing] = null;
+  persist(); refreshMeta(); renderCollection(); $('#slotDialog').close(); toast('已卸下助战收藏');
+};
 $('#draw1').onclick = () => drawCards(1);
 $('#draw10').onclick = () => drawCards(10);
 $('#closeGacha').onclick = () => $('#gachaDialog').close();
