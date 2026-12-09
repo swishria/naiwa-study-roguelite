@@ -80,12 +80,13 @@ const LB_API = `https://api.github.com/repos/${LB_REPO}/issues?state=open&per_pa
 const LB_TITLE_PREFIX = '[奶蛙榜单]';
 const LB_CACHE_KEY = 'naiwaLeaderboardCache';
 const LB_TTL = 10 * 60 * 1000;
-// 免登录共享榜单：JsonStorage 公共存储（GET 公开可读，PUT 用 apiKey 写入）
+// 免登录共享榜单：读取走 JsonStorage 公共接口（公开可读），
+// 写入走 Cloudflare Worker（密钥只存在服务端，前端不持有）
 const JS_USER = '92424be8-599d-4631-b085-ccfde54485ca';
 const JS_ITEM = '2a792df2-c552-4b8c-a07d-74cb1edea952';
-const JS_KEY = '1e8d8ad1-7bab-4633-b03d-6f2692483a01';
 const JS_GET = `https://api.jsonstorage.net/v1/json/${JS_USER}/${JS_ITEM}`;
-const JS_PUT = `${JS_GET}?apiKey=${JS_KEY}`;
+const LB_WORKER = 'https://naiwa-leaderboard.swishria.workers.dev';
+const LB_WORKER_SUBMIT = `${LB_WORKER}/submit`;
 const LB_MAX_ENTRIES = 100;
 const LB_COOLDOWN_KEY = 'naiwaLbLastSubmit';
 const LB_COOLDOWN_MS = 60 * 1000;
@@ -1204,41 +1205,27 @@ function openScoreDialog() {
   setTimeout(() => $('#scoreName').focus(), 40);
 }
 async function submitToJsonStorage(d) {
-  // 客户端频率限制：防止连点刷屏
+  // 客户端频率限制：防止连点刷屏（服务端还有一道 IP 限频）
   const last = Number(localStorage.getItem(LB_COOLDOWN_KEY) || 0);
   const remain = LB_COOLDOWN_MS - (Date.now() - last);
   if (remain > 0) throw new Error(`上榜太频繁，请 ${Math.ceil(remain / 1000)} 秒后再试`);
-  // 读-改-写，带并发重试（公共存储无事务，多人同时提交时重试合并）
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const before = await fetch(JS_GET, { cache: 'no-store' });
-    if (!before.ok) throw new Error(`读取榜单失败（HTTP ${before.status}）`);
-    const cur = await before.json();
-    const entries = (cur && Array.isArray(cur.entries)) ? cur.entries.map(normalizeJsEntry).filter(Boolean) : [];
-    entries.push(d);
-    // 去重：同昵称+同日+同样成绩只保留一条；按提交时间排序并截断
-    const seen = new Set();
-    const unique = entries.filter(e => {
-      const k = `${e.name}|${e.at}|${e.floor}|${e.minutes}|${e.kills}|${e.combo}`;
-      if (seen.has(k)) return false;
-      seen.add(k); return true;
-    });
-    unique.sort((a, b) => b.ts - a.ts || b.floor - a.floor);
-    const payload = { v: 1, entries: unique.slice(0, LB_MAX_ENTRIES) };
-    const put = await fetch(JS_PUT, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    });
-    if (!put.ok) throw new Error(`提交失败（HTTP ${put.status}）`);
-    // 校验写入：确认本次成绩确实进入榜单，否则重试合并（应对并发覆盖）
-    const check = await fetch(JS_GET, { cache: 'no-store' });
-    if (check.ok) {
-      const after = await check.json();
-      const list = (after && Array.isArray(after.entries)) ? after.entries : [];
-      const mine = list.some(e => e && e.name === d.name && e.at === d.at && e.floor === d.floor && e.minutes === d.minutes);
-      if (mine) { localStorage.setItem(LB_COOLDOWN_KEY, String(Date.now())); return; }
-    }
-    await new Promise(r => setTimeout(r, 250 + attempt * 250));
+  // 写入统一走服务端 Worker：读-改-写、去重、校验、密钥保管都在服务端完成
+  const res = await fetch(LB_WORKER_SUBMIT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(d)
+  });
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (res.status === 429) throw new Error(`上榜太频繁，请 ${data.wait || 60} 秒后再试`);
+  if (!res.ok) {
+    const map = {
+      BAD_ORIGIN: '来源校验未通过', STALE: '请求已过期，请重试', BAD_ENTRY: '成绩数据不合法',
+      TOO_FAST: '上榜太频繁', SERVER_NOT_CONFIGURED: '榜单服务未配置好', BUSY: '榜单繁忙，请稍后再试'
+    };
+    throw new Error(map[data.error] || `上榜失败（HTTP ${res.status}），请稍后重试`);
   }
-  throw new Error('榜单繁忙，请稍后再试一次');
+  localStorage.setItem(LB_COOLDOWN_KEY, String(Date.now()));
 }
 async function autoSubmitScore() {
   const d = scorePayload();
