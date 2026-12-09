@@ -12,6 +12,16 @@ python -m http.server 8080
 
 然后访问 <http://localhost:8080>。
 
+## 安装到手机（PWA）
+
+线上地址：<https://swishria.github.io/naiwa-study-roguelite/>
+
+- 安卓 Chrome / Edge：打开页面后点右上角菜单，选择「添加到主屏幕」或「安装应用」。
+- iPhone Safari：点底部分享按钮，选择「添加到主屏幕」。
+- 安装后会生成「奶蛙陪读」图标，并以全屏 App 形式启动；首次打开后，已缓存的核心页面和图标可离线访问。
+- 游戏存档仍保存在浏览器 `localStorage`。清除浏览器数据会清空存档，换设备不会自动同步。
+- 资源更新使用网络优先策略；以后修改 `game.js?v=...` 时，记得同步升级 `sw.js` 里的 `CACHE_NAME`。
+
 ## 玩法
 
 1. 输入具体学习任务，选择 `15 / 25 / 45` 分钟专注时长。

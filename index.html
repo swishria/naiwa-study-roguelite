@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#11150f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="奶蛙陪读" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="description" content="深夜自习室：和奶蛙一起把真实专注变成战斗。完成专注、击败拖延怪、打造你的学习流派。" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171d16'/%3E%3Cpath d='M32 12C19 12 14 25 15 39c1 13 9 18 17 18s16-5 17-18C50 25 45 12 32 12Z' fill='%23f2d43d' stroke='%23344326' stroke-width='2'/%3E%3Ccircle cx='24' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='40' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='24' cy='31' r='3' fill='%23172014'/%3E%3Ccircle cx='40' cy='31' r='3' fill='%23172014'/%3E%3Cpath d='M25 43q7 8 14 0' fill='none' stroke='%2371332c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
   <title>深夜自习室 · 奶蛙陪读</title>
   <link rel="stylesheet" href="style.css?v=4" />
@@ -295,5 +300,14 @@
   <script src="collection.js?v=6"></script>
   <script src="pets.js?v=6"></script>
   <script src="game.js?v=6"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('Service Worker 注册失败', err);
+        });
+      });
+    }
+  </script>
 </body>
 </html>
