@@ -80,6 +80,15 @@ const LB_API = `https://api.github.com/repos/${LB_REPO}/issues?state=open&per_pa
 const LB_TITLE_PREFIX = '[奶蛙榜单]';
 const LB_CACHE_KEY = 'naiwaLeaderboardCache';
 const LB_TTL = 10 * 60 * 1000;
+// 免登录共享榜单：JsonStorage 公共存储（GET 公开可读，PUT 用 apiKey 写入）
+const JS_USER = '92424be8-599d-4631-b085-ccfde54485ca';
+const JS_ITEM = '2a792df2-c552-4b8c-a07d-74cb1edea952';
+const JS_KEY = '1e8d8ad1-7bab-4633-b03d-6f2692483a01';
+const JS_GET = `https://api.jsonstorage.net/v1/json/${JS_USER}/${JS_ITEM}`;
+const JS_PUT = `${JS_GET}?apiKey=${JS_KEY}`;
+const LB_MAX_ENTRIES = 100;
+const LB_COOLDOWN_KEY = 'naiwaLbLastSubmit';
+const LB_COOLDOWN_MS = 60 * 1000;
 const COLLECTION_BASE_BUFF = {
   N: { hp: 3, atk: .01 },
   R: { hp: 4, atk: .02 },
@@ -1104,6 +1113,15 @@ function parseScoreIssue(issue) {
     kills: num('kills'), combo: num('combo'), at: String(d.at || '').slice(0, 10), url: issue.html_url
   };
 }
+function normalizeJsEntry(d) {
+  if (!d || typeof d !== 'object') return null;
+  const num = k => Math.max(0, Math.min(999999, Math.floor(Number(d[k]) || 0)));
+  const name = String(d.name || '').trim().slice(0, 16);
+  if (!name) return null;
+  const at = /^\d{4}-\d{2}-\d{2}$/.test(String(d.at || '')) ? d.at : localDate();
+  const ts = Math.max(0, Math.min(9999999999999, Math.floor(Number(d.ts) || 0))) || Date.parse(at + 'T00:00:00') || 0;
+  return { name, floor: num('floor'), minutes: num('minutes'), kills: num('kills'), combo: num('combo'), at, ts, url: '' };
+}
 function cachedLeaderboard() {
   try {
     const c = JSON.parse(localStorage.getItem(LB_CACHE_KEY) || 'null');
@@ -1118,24 +1136,43 @@ async function loadLeaderboard(force) {
   lbLoading = true;
   $('#lbStatus').classList.remove('error');
   $('#lbStatus').textContent = '正在读取共享榜单…';
+  let loadedFromJson = false;
+  // 主路径：JsonStorage 免登录共享榜单
   try {
-    const res = await fetch(LB_API, { headers: { Accept: 'application/vnd.github+json' } });
-    if (!res.ok) throw new Error(res.status === 403 ? 'GitHub 公开接口暂时限流' : `读取失败（HTTP ${res.status}）`);
+    const res = await fetch(JS_GET, { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    if (!Array.isArray(data)) throw new Error('返回格式异常');
-    lbEntries = data.map(parseScoreIssue).filter(Boolean);
+    if (!data || !Array.isArray(data.entries)) throw new Error('返回格式异常');
+    lbEntries = data.entries.map(normalizeJsEntry).filter(Boolean);
+    loadedFromJson = true;
+  } catch (_) {
+    // 备用路径：GitHub Issues 榜单
+    try {
+      const res = await fetch(LB_API, { headers: { Accept: 'application/vnd.github+json' } });
+      if (!res.ok) throw new Error(res.status === 403 ? 'GitHub 公开接口暂时限流' : `读取失败（HTTP ${res.status}）`);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('返回格式异常');
+      lbEntries = data.map(parseScoreIssue).filter(Boolean);
+      loadedFromJson = true;
+    } catch (err) {
+      renderLeaderboard();
+      $('#lbStatus').classList.add('error');
+      $('#lbStatus').textContent = `${err.message || '网络不可用'}。${lbEntries.length ? '下面显示的是上次缓存的榜单。' : '稍后再点「刷新榜单」重试。'}`;
+      lbLoading = false;
+      return;
+    }
+  }
+  if (loadedFromJson) {
     try { localStorage.setItem(LB_CACHE_KEY, JSON.stringify({ at: Date.now(), entries: lbEntries })); } catch (_) {}
     renderLeaderboard();
-  } catch (err) {
-    renderLeaderboard();
-    $('#lbStatus').classList.add('error');
-    $('#lbStatus').textContent = `${err.message || '网络不可用'}。${lbEntries.length ? '下面显示的是上次缓存的榜单。' : '稍后再点「刷新榜单」重试。'}`;
-  } finally { lbLoading = false; }
+  }
+  lbLoading = false;
 }
 function renderLeaderboard() {
   const labels = { floor: '抵达层数', minutes: '专注分钟', kills: '击败数', combo: '最高连击' };
-  const sorted = lbEntries.slice().sort((a, b) => (b[lbSort] - a[lbSort]) || (b.floor - a.floor) || (b.minutes - a.minutes));
-  $('#lbRows').innerHTML = sorted.length ? sorted.slice(0, 50).map((e, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a></span><span class="lb-num">${e.floor}</span><span class="lb-num">${e.minutes}</span><span class="lb-num">${e.kills}</span><span class="lb-num">${e.combo}</span><span class="lb-date">${esc(e.at)}</span></div>`).join('') : '<div class="lb-empty">还没有人提交成绩。<br>成为第一个把今晚写进榜单的奶蛙吧。</div>';
+  const sorted = lbEntries.slice().sort((a, b) => (b[lbSort] - a[lbSort]) || (b.floor - a.floor) || (b.minutes - a.minutes) || (b.ts - a.ts));
+  const nameCell = e => e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>` : esc(e.name);
+  $('#lbRows').innerHTML = sorted.length ? sorted.slice(0, 50).map((e, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name">${nameCell(e)}</span><span class="lb-num">${e.floor}</span><span class="lb-num">${e.minutes}</span><span class="lb-num">${e.kills}</span><span class="lb-num">${e.combo}</span><span class="lb-date">${esc(e.at)}</span></div>`).join('') : '<div class="lb-empty">还没有人提交成绩。<br>成为第一个把今晚写进榜单的奶蛙吧。</div>';
   $$('#lbSort button').forEach(b => b.classList.toggle('selected', b.dataset.sort === lbSort));
   $('#lbHomeCount').textContent = lbEntries.length ? `${lbEntries.length} 条成绩` : '点击加载';
   if (!$('#lbStatus').classList.contains('error')) $('#lbStatus').textContent = lbEntries.length ? `共 ${lbEntries.length} 条成绩 · 按「${labels[lbSort]}」排序 · 只显示前 50 名` : '榜单还是空的，等你来占第一行。';
@@ -1154,50 +1191,69 @@ function updateScorePreview() {
   $('#scorePreview').textContent = `${d.name} · 第 ${d.floor} 层 · 专注 ${d.minutes} 分钟 · 击败 ${d.kills} · 连击 ${d.combo}\n${d.at}`;
 }
 function updateTokenStatus() {
-  const has = !!save.leaderToken;
-  $('#tokenStatus').textContent = has ? '令牌已保存到本机浏览器，可以直接一键上榜。' : '尚未保存令牌，保存后即可一键上榜（也可用下方手动发布）。';
-  $('#autoSubmit').disabled = !has;
-  $('#autoSubmit').textContent = has ? '一键上榜' : '一键上榜（需先保存令牌）';
+  // 免登录模式：按钮始终可用，不再依赖令牌
+  $('#autoSubmit').disabled = false;
+  $('#autoSubmit').textContent = '一键上榜';
 }
 function openScoreDialog() {
   $('#scoreName').value = save.leaderName || '';
-  $('#leaderToken').value = save.leaderToken || '';
   $('#scoreSource').textContent = lastRunStats ? '数据取自刚刚结束的远征。' : '当前没有刚结束的远征，使用你的累计数据。';
   updateScorePreview();
   updateTokenStatus();
-  $('#tokenHelp').open = !save.leaderToken;
   $('#scoreDialog').showModal();
   setTimeout(() => $('#scoreName').focus(), 40);
 }
+async function submitToJsonStorage(d) {
+  // 客户端频率限制：防止连点刷屏
+  const last = Number(localStorage.getItem(LB_COOLDOWN_KEY) || 0);
+  const remain = LB_COOLDOWN_MS - (Date.now() - last);
+  if (remain > 0) throw new Error(`上榜太频繁，请 ${Math.ceil(remain / 1000)} 秒后再试`);
+  // 读-改-写，带并发重试（公共存储无事务，多人同时提交时重试合并）
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const before = await fetch(JS_GET, { cache: 'no-store' });
+    if (!before.ok) throw new Error(`读取榜单失败（HTTP ${before.status}）`);
+    const cur = await before.json();
+    const entries = (cur && Array.isArray(cur.entries)) ? cur.entries.map(normalizeJsEntry).filter(Boolean) : [];
+    entries.push(d);
+    // 去重：同昵称+同日+同样成绩只保留一条；按提交时间排序并截断
+    const seen = new Set();
+    const unique = entries.filter(e => {
+      const k = `${e.name}|${e.at}|${e.floor}|${e.minutes}|${e.kills}|${e.combo}`;
+      if (seen.has(k)) return false;
+      seen.add(k); return true;
+    });
+    unique.sort((a, b) => b.ts - a.ts || b.floor - a.floor);
+    const payload = { v: 1, entries: unique.slice(0, LB_MAX_ENTRIES) };
+    const put = await fetch(JS_PUT, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    if (!put.ok) throw new Error(`提交失败（HTTP ${put.status}）`);
+    // 校验写入：确认本次成绩确实进入榜单，否则重试合并（应对并发覆盖）
+    const check = await fetch(JS_GET, { cache: 'no-store' });
+    if (check.ok) {
+      const after = await check.json();
+      const list = (after && Array.isArray(after.entries)) ? after.entries : [];
+      const mine = list.some(e => e && e.name === d.name && e.at === d.at && e.floor === d.floor && e.minutes === d.minutes);
+      if (mine) { localStorage.setItem(LB_COOLDOWN_KEY, String(Date.now())); return; }
+    }
+    await new Promise(r => setTimeout(r, 250 + attempt * 250));
+  }
+  throw new Error('榜单繁忙，请稍后再试一次');
+}
 async function autoSubmitScore() {
-  const token = save.leaderToken;
-  if (!token) { $('#tokenHelp').open = true; toast('请先保存 GitHub 令牌'); return; }
   const d = scorePayload();
+  d.ts = Date.now();
   save.leaderName = d.name; persist();
   const btn = $('#autoSubmit');
-  btn.disabled = true; btn.textContent = '正在发布…';
-  const title = `${LB_TITLE_PREFIX} ${d.name} · 第${d.floor}层 · ${d.minutes}分钟`;
+  btn.disabled = true; btn.textContent = '正在上榜…';
   try {
-    const res = await fetch(`https://api.github.com/repos/${LB_REPO}/issues`, {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({ title, body: scoreBody(d) })
-    });
-    if (res.status === 401 || res.status === 403) throw new Error('令牌无效或权限不足，请检查令牌的 Issues 读写权限');
-    if (!res.ok) throw new Error(`发布失败（HTTP ${res.status}）`);
-    const data = await res.json();
-    if (!data.html_url) throw new Error('发布成功但未获取到链接');
+    await submitToJsonStorage(d);
     try { localStorage.removeItem(LB_CACHE_KEY); } catch (_) {}
     $('#scoreDialog').close();
     toast('成绩已上榜！正在刷新榜单…');
     await loadLeaderboard(true);
   } catch (err) {
-    toast(err.message || '发布失败，请检查网络或令牌');
+    toast(err.message || '发布失败，请检查网络');
     btn.disabled = false; btn.textContent = '一键上榜';
   }
 }
@@ -1293,19 +1349,6 @@ $('#lbRefresh').onclick = () => loadLeaderboard(true);
 $('#lbSubmit').onclick = openScoreDialog;
 $('#closeScore').onclick = () => $('#scoreDialog').close();
 $('#scoreName').addEventListener('input', updateScorePreview);
-$('#saveToken').onclick = () => {
-  const v = String($('#leaderToken').value || '').trim();
-  if (!v) { toast('请先粘贴令牌'); return; }
-  if (!/^github_pat_|^ghp_/.test(v)) { toast('令牌格式不对，应以 github_pat_ 或 ghp_ 开头'); return; }
-  save.leaderToken = v; persist();
-  $('#leaderToken').value = v;
-  updateTokenStatus(); toast('令牌已保存到本机浏览器');
-};
-$('#clearToken').onclick = () => {
-  save.leaderToken = ''; persist();
-  $('#leaderToken').value = '';
-  updateTokenStatus(); toast('令牌已清除');
-};
 $('#autoSubmit').onclick = autoSubmitScore;
 $$('#lbSort button').forEach(b => b.onclick = () => { lbSort = b.dataset.sort; renderLeaderboard(); });
 $('#openScore').onclick = () => {

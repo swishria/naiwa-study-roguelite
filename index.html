@@ -235,31 +235,17 @@
   <dialog id="scoreDialog" class="score-dialog">
     <button id="closeScore" class="icon-btn" aria-label="关闭成绩提交">×</button>
     <p class="eyebrow">提交远征成绩</p><h2>把今晚写进榜单</h2>
-    <p class="score-tip">填好昵称后点「一键上榜」，成绩会自动发布到共享榜单。只需配置一次 GitHub 令牌，之后每次都能一键提交。</p>
+    <p class="score-tip">填好昵称点「一键上榜」即可，<b>无需登录、无需令牌</b>，成绩会立刻写进所有玩家共享的榜单。</p>
     <p id="scoreSource" class="score-source"></p>
     <label for="scoreName">你的昵称</label><input id="scoreName" maxlength="16" placeholder="例如：深夜码字蛙" />
     <div id="scorePreview" class="score-preview"></div>
+    <p class="token-note">榜单为公共存储：同一台设备 60 秒内只能上榜一次，最多保留 100 条成绩。榜单数据可能被他人覆盖，仅供娱乐，请勿填写隐私信息。</p>
     <details id="tokenHelp" class="token-help">
-      <summary>GitHub 令牌设置（一键上榜需要）</summary>
-      <p class="token-note"><b>任何玩这个游戏的人都能上榜。</b>不想配令牌？直接用下方「前往 GitHub 手动发布」即可。要走一键上榜，按下面创建令牌：</p>
-      <p class="token-note"><b>方式一 · 普通玩家（推荐所有人）</b></p>
-      <ol>
-        <li>打开 <a href="https://github.com/settings/tokens/new" target="_blank" rel="noopener">Classic 令牌创建页</a>，登录你的 GitHub 账号。</li>
-        <li>Note 随便填，Expiration 选 90 days。</li>
-        <li>只勾选 <b>public_repo</b> 这一项权限（授予对公开仓库的读写，用来发 Issue）。</li>
-        <li>拉到底点 Generate token，复制生成的 <code>ghp_...</code> 令牌。</li>
-      </ol>
-      <p class="token-note"><b>方式二 · 仓库主人或协作者</b>（可用更精细的 fine-grained 令牌）</p>
-      <ol>
-        <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained 令牌创建页</a>。</li>
-        <li>Resource owner 选 <b>swishria</b>；Repository access 只勾 <b>naiwa-study-roguelite</b>。</li>
-        <li>Permissions → Issues 设为 <b>Read and write</b>，生成并复制 <code>github_pat_...</code>。</li>
-      </ol>
-      <p class="token-note">令牌只保存在你自己的浏览器里，不会上传，也不会写进榜单。随时可以清除。</p>
-      <div class="token-row"><input id="leaderToken" type="password" placeholder="粘贴 ghp_... 或 github_pat_... 令牌" autocomplete="off" /><button id="saveToken" class="ghost">保存令牌</button><button id="clearToken" class="ghost">清除</button></div>
-      <p id="tokenStatus" class="token-status"></p>
+      <summary>备用：发布到 GitHub（可选）</summary>
+      <p class="token-note">如果共享榜单暂时不可用，可把成绩发到项目的 GitHub Issues。这一步需要你的 GitHub 账号登录，属于手动备用方式。</p>
+      <div class="score-actions-inline"><button id="copyScore" class="ghost">复制成绩内容</button><button id="openScore" class="ghost">前往 GitHub 手动发布</button></div>
     </details>
-    <div class="score-actions"><button id="autoSubmit" class="primary">一键上榜</button><button id="copyScore" class="ghost">复制成绩内容</button><button id="openScore" class="ghost">前往 GitHub 手动发布</button></div>
+    <div class="score-actions"><button id="autoSubmit" class="primary">一键上榜</button></div>
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
