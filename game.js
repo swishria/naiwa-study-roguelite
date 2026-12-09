@@ -141,6 +141,7 @@ function loadSave() {
   data.gacha.total = Number(data.gacha.total) || 0;
   data.sound = data.sound !== false;
   data.leaderName = String(data.leaderName || '').slice(0, 16);
+  data.leaderToken = String(data.leaderToken || '').trim();
   if (!data.daily || data.daily.date !== localDate()) data.daily = freshDaily();
   if (!Array.isArray(data.daily.claimed)) data.daily.claimed = [];
   return data;
@@ -1152,12 +1153,53 @@ function updateScorePreview() {
   const d = scorePayload();
   $('#scorePreview').textContent = `${d.name} · 第 ${d.floor} 层 · 专注 ${d.minutes} 分钟 · 击败 ${d.kills} · 连击 ${d.combo}\n${d.at}`;
 }
+function updateTokenStatus() {
+  const has = !!save.leaderToken;
+  $('#tokenStatus').textContent = has ? '令牌已保存到本机浏览器，可以直接一键上榜。' : '尚未保存令牌，保存后即可一键上榜（也可用下方手动发布）。';
+  $('#autoSubmit').disabled = !has;
+  $('#autoSubmit').textContent = has ? '一键上榜' : '一键上榜（需先保存令牌）';
+}
 function openScoreDialog() {
   $('#scoreName').value = save.leaderName || '';
+  $('#leaderToken').value = save.leaderToken || '';
   $('#scoreSource').textContent = lastRunStats ? '数据取自刚刚结束的远征。' : '当前没有刚结束的远征，使用你的累计数据。';
   updateScorePreview();
+  updateTokenStatus();
+  $('#tokenHelp').open = !save.leaderToken;
   $('#scoreDialog').showModal();
   setTimeout(() => $('#scoreName').focus(), 40);
+}
+async function autoSubmitScore() {
+  const token = save.leaderToken;
+  if (!token) { $('#tokenHelp').open = true; toast('请先保存 GitHub 令牌'); return; }
+  const d = scorePayload();
+  save.leaderName = d.name; persist();
+  const btn = $('#autoSubmit');
+  btn.disabled = true; btn.textContent = '正在发布…';
+  const title = `${LB_TITLE_PREFIX} ${d.name} · 第${d.floor}层 · ${d.minutes}分钟`;
+  try {
+    const res = await fetch(`https://api.github.com/repos/${LB_REPO}/issues`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ title, body: scoreBody(d) })
+    });
+    if (res.status === 401 || res.status === 403) throw new Error('令牌无效或权限不足，请检查令牌的 Issues 读写权限');
+    if (!res.ok) throw new Error(`发布失败（HTTP ${res.status}）`);
+    const data = await res.json();
+    if (!data.html_url) throw new Error('发布成功但未获取到链接');
+    try { localStorage.removeItem(LB_CACHE_KEY); } catch (_) {}
+    $('#scoreDialog').close();
+    toast('成绩已上榜！正在刷新榜单…');
+    await loadLeaderboard(true);
+  } catch (err) {
+    toast(err.message || '发布失败，请检查网络或令牌');
+    btn.disabled = false; btn.textContent = '一键上榜';
+  }
 }
 async function copyScoreText(text) {
   try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
@@ -1251,6 +1293,20 @@ $('#lbRefresh').onclick = () => loadLeaderboard(true);
 $('#lbSubmit').onclick = openScoreDialog;
 $('#closeScore').onclick = () => $('#scoreDialog').close();
 $('#scoreName').addEventListener('input', updateScorePreview);
+$('#saveToken').onclick = () => {
+  const v = String($('#leaderToken').value || '').trim();
+  if (!v) { toast('请先粘贴令牌'); return; }
+  if (!/^github_pat_|^ghp_/.test(v)) { toast('令牌格式不对，应以 github_pat_ 或 ghp_ 开头'); return; }
+  save.leaderToken = v; persist();
+  $('#leaderToken').value = v;
+  updateTokenStatus(); toast('令牌已保存到本机浏览器');
+};
+$('#clearToken').onclick = () => {
+  save.leaderToken = ''; persist();
+  $('#leaderToken').value = '';
+  updateTokenStatus(); toast('令牌已清除');
+};
+$('#autoSubmit').onclick = autoSubmitScore;
 $$('#lbSort button').forEach(b => b.onclick = () => { lbSort = b.dataset.sort; renderLeaderboard(); });
 $('#openScore').onclick = () => {
   const d = scorePayload();

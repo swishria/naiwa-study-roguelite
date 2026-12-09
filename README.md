@@ -86,7 +86,11 @@ python -m http.server 8080
 
 - 榜单数据来自本仓库的公开 GitHub Issue：标题以 `[奶蛙榜单]` 开头、正文含机器可读成绩块的 Issue 会被自动汇总。
 - 支持按**抵达层数 / 专注分钟 / 击败数 / 最高连击**排序，显示前 50 名；每条成绩都可点开查看原始 Issue。
-- 提交时填写昵称，页面会生成一条已填好成绩的 Issue 链接；在 GitHub 登录后发布该 Issue，成绩就会出现在榜单上。也可以复制成绩内容手动粘贴。
+- **一键上榜（推荐）**：在提交弹窗的「GitHub 令牌设置」里配置一次令牌，之后填好昵称点「一键上榜」，成绩会自动发布到榜单并刷新。令牌只需配置一次，保存在本机浏览器。
+  - 令牌创建：打开 [GitHub Fine-grained token 页面](https://github.com/settings/personal-access-tokens/new)，Resource owner 选 `swishria`，Repository access 只勾选 `naiwa-study-roguelite`，Permissions 里把 **Issues** 设为 **Read and write**，生成后复制 `github_pat_...` 粘贴保存。
+  - 令牌只保存在你自己的浏览器 `localStorage`，不会上传，也不会写进榜单正文；随时可在弹窗里清除。
+  - 也支持传统 OAuth token（`ghp_` 开头）。
+- **手动发布**：不配置令牌也能用。填好昵称后点「前往 GitHub 手动发布」会打开预填好的 Issue 页面，登录后发布即可；或点「复制成绩内容」手动粘贴。
 - 从结算页提交使用**刚刚结束的远征**数据；从大厅提交时若没有刚结束的远征，则使用累计数据，弹窗内会标明来源。
 - 昵称只用于榜单显示，不会上传其他本地存档内容。GitHub 公开接口未登录时有每小时约 60 次的限流，页面已缓存 10 分钟并在失败时给出提示。
 - 榜单成绩由玩家自行提交，属于娱乐性排名，不做反作弊校验。
