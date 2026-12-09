@@ -2,6 +2,7 @@
 .workbuddy/
 .wbapp_*.genie
 新建文件夹/
+宠物/
 .playwright-cli/
 *.log
 .DS_Store
