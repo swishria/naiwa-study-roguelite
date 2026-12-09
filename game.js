@@ -75,6 +75,10 @@ const SLOT_UNLOCK_COSTS = [0, 60, 150];
 const MAX_STAR = 3;
 const PITY_LIMIT = 80;
 const DRAW_COSTS = { 1: 15, 10: 135 };
+const PET_DRAW_COSTS = { 1: 20, 5: 90 };
+const PET_PITY_SR = 10;
+const PET_PITY_SSR = 50;
+const PET_RARITY_ORDER = ['N', 'R', 'SR', 'SSR'];
 const LB_REPO = 'swishria/naiwa-study-roguelite';
 const LB_API = `https://api.github.com/repos/${LB_REPO}/issues?state=open&per_page=100&sort=created&direction=desc`;
 const LB_TITLE_PREFIX = '[奶蛙榜单]';
@@ -149,6 +153,14 @@ function loadSave() {
   data.gacha = data.gacha && typeof data.gacha === 'object' ? data.gacha : {};
   data.gacha.sinceSSR = Number(data.gacha.sinceSSR) || 0;
   data.gacha.total = Number(data.gacha.total) || 0;
+  data.pets = data.pets && typeof data.pets === 'object' ? data.pets : {};
+  data.pets.owned = data.pets.owned && typeof data.pets.owned === 'object' ? data.pets.owned : {};
+  Object.keys(data.pets.owned).forEach(no => { data.pets.owned[no] = Math.max(0, Math.min(3, Math.floor(Number(data.pets.owned[no]) || 0))); });
+  data.pets.equipped = Number(data.pets.equipped) || null;
+  if (data.pets.equipped && !(data.pets.owned[data.pets.equipped] > 0)) data.pets.equipped = null;
+  data.pets.rolls = Number(data.pets.rolls) || 0;
+  data.pets.sinceSR = Number(data.pets.sinceSR) || 0;
+  data.pets.sinceSSR = Number(data.pets.sinceSSR) || 0;
   data.sound = data.sound !== false;
   data.leaderName = String(data.leaderName || '').slice(0, 16);
   data.leaderToken = String(data.leaderToken || '').trim();
@@ -177,6 +189,12 @@ let lbLoading = false;
 let lastRunStats = null;
 const collectionItems = Array.isArray(window.NAIWA_COLLECTION) ? window.NAIWA_COLLECTION : [];
 const rarityInfo = window.NAIWA_RARITY || {};
+const petItems = Array.isArray(window.NAIWA_PETS) ? window.NAIWA_PETS : [];
+const petRarityInfo = window.NAIWA_PET_RARITY || {};
+let petFilter = 'all';
+let currentPet = null;
+let petSpinning = false;
+let wheelRotation = 0;
 function starCost(item) { return (rarityInfo[item.rarity] || {}).starCost || 2; }
 function collectionStar(item) {
   if (!item || !(save.collection[item.no] || 0)) return 0;
@@ -216,14 +234,42 @@ function getLoadoutBuffs() {
   });
   return total;
 }
+function petStar(item) {
+  if (!item || !(save.pets.owned[item.no] || 0)) return 0;
+  return Math.max(1, Math.min(MAX_STAR, save.pets.owned[item.no]));
+}
+function petBuff(item, star = petStar(item)) {
+  if (!item || !star) return { hp: 0, atk: 0, dust: 0 };
+  const mult = 1 + (star - 1) * .25;
+  return {
+    hp: Math.round(item.buff.hp * mult * 100) / 100,
+    atk: Math.round(item.buff.atk * mult * 10000) / 10000,
+    dust: Math.round(item.buff.dust * mult * 10000) / 10000
+  };
+}
+function getPetBuff() {
+  const item = petItems.find(x => x.no === save.pets.equipped);
+  return petBuff(item);
+}
 function getPermanentStats() {
   const up = save.upgrades;
   const loadout = getLoadoutBuffs();
-  const baseHp = 50 + (up.hp || 0) * 5 + loadout.hp;
+  const pet = getPetBuff();
+  const baseHp = 50 + (up.hp || 0) * 5 + loadout.hp + pet.hp;
   const baseAtk = 30 + (up.atk || 0) * 3;
   const hpMult = 1 + (up.hpMult || 0) * .05;
-  const atkMult = 1 + (up.atkMult || 0) * .05 + loadout.atk;
-  return { baseHp, maxHp: Math.round(baseHp * hpMult), baseAtk, attackMult: atkMult, loadout };
+  const atkMult = 1 + (up.atkMult || 0) * .05 + loadout.atk + pet.atk;
+  return { baseHp, maxHp: Math.round(baseHp * hpMult), baseAtk, attackMult: atkMult, loadout, pet };
+}
+function renderPetCompanion() {
+  const el = $('#petCompanion');
+  if (!el) return;
+  const item = petItems.find(x => x.no === save.pets.equipped);
+  if (!item || !(save.pets.owned[item.no] || 0)) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  $('#petCompanionImg').src = `assets/pets/${item.file}`;
+  $('#petCompanionImg').alt = item.name;
+  $('#petCompanionName').textContent = item.name;
 }
 
 function persist() {
@@ -341,6 +387,9 @@ function refreshMeta() {
   $('#soundBtn').textContent = save.sound ? '♪' : '×';
   const unique = collectionItems.filter(item => (save.collection[item.no] || 0) > 0).length;
   $('#collectionProgressHome').textContent = `${unique}/${collectionItems.length}`;
+  const petUnique = petItems.filter(item => (save.pets.owned[item.no] || 0) > 0).length;
+  $('#petProgressHome').textContent = `${petUnique}/${petItems.length}`;
+  renderPetCompanion();
   const stats = getPermanentStats();
   $('#upgradeSummaryHome').textContent = `斗志 ${stats.maxHp} · 攻击 ×${stats.attackMult.toFixed(2)}`;
   renderDaily();
@@ -510,6 +559,182 @@ function synthesizeStar() {
   playSound('victory'); confetti(18);
   toast(`${item.name} 合成到 ${star + 1} 星！助战加成提升`);
 }
+function petBuffText(buff) {
+  const parts = [];
+  if (buff.hp) parts.push(`斗志 +${buff.hp}`);
+  if (buff.atk) parts.push(`攻击 +${Math.round(buff.atk * 10000) / 100}%`);
+  if (buff.dust) parts.push(`灵感 +${Math.round(buff.dust * 10000) / 100}%`);
+  return parts.join(' · ') || '无加成';
+}
+function buildPetWheel() {
+  const el = $('#petWheel');
+  if (!el || !petItems.length) return;
+  const cx = 160, cy = 160, r = 148;
+  const point = (angle, radius) => {
+    const rad = (angle - 90) * Math.PI / 180;
+    return [cx + radius * Math.cos(rad), cy + radius * Math.sin(rad)];
+  };
+  const slices = petItems.map((item, i) => {
+    const start = i * 30 - 15, end = i * 30 + 15;
+    const [x1, y1] = point(start, r), [x2, y2] = point(end, r);
+    const color = (petRarityInfo[item.rarity] || {}).color || '#8fa6b8';
+    const [tx, ty] = point(i * 30, 106);
+    return `<path d="M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z" fill="${color}" fill-opacity="${i % 2 ? .72 : .9}" stroke="#12180f" stroke-width="1.5"/><text class="wheel-slice-text" x="${tx}" y="${ty}" transform="rotate(${i * 30} ${tx} ${ty})">${item.zodiac}</text>`;
+  }).join('');
+  el.innerHTML = `<svg viewBox="0 0 320 320" aria-hidden="true">${slices}</svg>`;
+}
+function spinPetWheel(index, turns, duration) {
+  const el = $('#petWheel');
+  if (!el) return Promise.resolve();
+  const current = ((wheelRotation % 360) + 360) % 360;
+  const target = (360 - index * 30 + 360) % 360;
+  const delta = (target - current + 360) % 360;
+  const jitter = Math.random() * 14 - 7;
+  wheelRotation += turns * 360 + delta + jitter;
+  el.style.transition = `transform ${duration}ms cubic-bezier(.12,.72,.12,1)`;
+  el.style.transform = `rotate(${wheelRotation}deg)`;
+  return new Promise(resolve => setTimeout(resolve, duration + 90));
+}
+function drawPetOne(forceMinRare = false) {
+  save.pets.rolls += 1;
+  save.pets.sinceSR += 1;
+  save.pets.sinceSSR += 1;
+  let rarity = 'N';
+  if (save.pets.sinceSSR >= PET_PITY_SSR) rarity = 'SSR';
+  else if (save.pets.sinceSR >= PET_PITY_SR) rarity = 'SR';
+  else {
+    const roll = Math.random() * 100;
+    let acc = 0;
+    for (const key of PET_RARITY_ORDER) {
+      acc += (petRarityInfo[key] || {}).prob || 0;
+      if (roll < acc) { rarity = key; break; }
+    }
+    if (forceMinRare && rarity === 'N') rarity = 'R';
+  }
+  if (rarity === 'SR' || rarity === 'SSR') save.pets.sinceSR = 0;
+  if (rarity === 'SSR') save.pets.sinceSSR = 0;
+  const pool = petItems.filter(item => item.rarity === rarity);
+  const item = pool[Math.floor(Math.random() * pool.length)];
+  const before = save.pets.owned[item.no] || 0;
+  let note = '新伙伴';
+  if (before >= MAX_STAR) { save.dust += 3; note = '已满星 · 返还 3 灵感'; }
+  else { save.pets.owned[item.no] = before + 1; note = before ? `亲密度提升到 ${before + 1} 星` : '新伙伴'; }
+  return { item, note };
+}
+function renderPetLoadout() {
+  const item = petItems.find(x => x.no === save.pets.equipped);
+  const el = $('#petLoadout');
+  if (!item || !(save.pets.owned[item.no] || 0)) {
+    el.innerHTML = '<button id="petChooseBtn" class="pet-loadout-empty">还没有宠物陪自习 · 点这里选择</button>';
+    $('#petChooseBtn').onclick = () => {
+      const first = petItems.find(x => (save.pets.owned[x.no] || 0) > 0);
+      first ? openPet(first) : toast('先去转盘抽一只宠物吧');
+    };
+    $('#petLoadoutSummary').textContent = '还没有选择宠物。抽到之后，点卡片就能让它陪你自习。';
+    return;
+  }
+  const buff = petBuff(item);
+  el.innerHTML = `<button class="pet-loadout-card" id="petChooseBtn"><img src="assets/pets/${item.file}" alt="${item.name}"><span><b>${item.name}</b><span>${petBuffText(buff)}</span></span></button>`;
+  $('#petChooseBtn').onclick = () => openPet(item);
+  $('#petLoadoutSummary').textContent = `${item.name} 正在陪你自习 · 下一次远征生效：${petBuffText(buff)}`;
+}
+function renderPets() {
+  if (!petItems.length) return;
+  const unique = petItems.filter(item => (save.pets.owned[item.no] || 0) > 0).length;
+  const maxed = petItems.filter(item => petStar(item) === MAX_STAR).length;
+  $('#petUnique').textContent = unique;
+  $('#petProgressFill').style.width = unique / petItems.length * 100 + '%';
+  $('#petWallCount').textContent = `${unique} / ${petItems.length} 已结识 · ${maxed} 满星`;
+  renderPetLoadout();
+  $('#petRates').innerHTML = PET_RARITY_ORDER.map(key => `<div class="rate-pill rarity-${key}"><span>${petRarityInfo[key].name}</span><b>${petRarityInfo[key].prob}%</b></div>`).join('');
+  $('#petDraw1').disabled = petSpinning || save.dust < PET_DRAW_COSTS[1];
+  $('#petDraw5').disabled = petSpinning || save.dust < PET_DRAW_COSTS[5];
+  $('#petPitySr').textContent = `${save.pets.sinceSR}/${PET_PITY_SR}`;
+  $('#petPitySrFill').style.width = Math.min(100, save.pets.sinceSR / PET_PITY_SR * 100) + '%';
+  $('#petPitySsr').textContent = `${save.pets.sinceSSR}/${PET_PITY_SSR}`;
+  $('#petPitySsrFill').style.width = Math.min(100, save.pets.sinceSSR / PET_PITY_SSR * 100) + '%';
+  $$('#petRarityFilters button').forEach(btn => btn.classList.toggle('selected', btn.dataset.rarity === petFilter));
+  const visible = petItems.filter(item => petFilter === 'all' || item.rarity === petFilter);
+  $('#petGrid').innerHTML = visible.map(item => {
+    const star = petStar(item);
+    const owned = star > 0;
+    const equipped = save.pets.equipped === item.no;
+    return `<button class="pet-card rarity-${item.rarity} ${owned ? '' : 'locked'} ${equipped ? 'equipped' : ''}" data-no="${item.no}" aria-label="${owned ? item.name : '未结识的宠物'}">
+      <img src="assets/pets/${item.file}" alt="${owned ? item.name : ''}" loading="lazy">
+      ${owned && star > 1 ? `<span class="pet-star">${'★'.repeat(star)}</span>` : ''}
+      ${equipped ? '<span class="pet-equipped-tag">陪自习</span>' : ''}
+      <b>${owned ? item.name : '未结识'}</b><small>${item.zodiac} · ${petRarityInfo[item.rarity].name}</small>
+    </button>`;
+  }).join('');
+  $$('.pet-card').forEach(card => card.onclick = () => {
+    const item = petItems.find(x => x.no === Number(card.dataset.no));
+    if (!item) return;
+    if (!petStar(item)) { toast('还没结识这只宠物，去转转盘吧'); return; }
+    openPet(item);
+  });
+}
+function openPet(item) {
+  currentPet = item;
+  const star = petStar(item);
+  const info = petRarityInfo[item.rarity];
+  $('#petImage').src = `assets/pets/${item.file}`;
+  $('#petImage').alt = item.name;
+  $('#petRarity').textContent = `${info.name} · ${item.zodiac}`;
+  $('#petRarity').style.color = info.color;
+  $('#petName').textContent = item.name;
+  $('#petStars').textContent = '★'.repeat(star) + '☆'.repeat(MAX_STAR - star);
+  $('#petDesc').textContent = item.desc;
+  $('#petBuffText').textContent = `当前加成：${petBuffText(petBuff(item))}`;
+  const equipped = save.pets.equipped === item.no;
+  $('#petBondNote').textContent = star >= MAX_STAR
+    ? '亲密度已满，之后的重复抽取会返还 3 灵感。'
+    : `亲密度 ${star}/${MAX_STAR} · 再抽到同名宠物即可提升到 ${star + 1} 星，加成 +25%。`;
+  $('#equipPet').disabled = equipped;
+  $('#equipPet').textContent = equipped ? '正在陪自习' : '选择陪自习';
+  $('#unequipPet').style.display = equipped ? 'block' : 'none';
+  $('#petDialog').showModal();
+}
+function equipPet() {
+  const item = currentPet;
+  if (!item || !petStar(item)) return;
+  save.pets.equipped = item.no;
+  persist(); refreshMeta(); renderPets();
+  $('#petDialog').close();
+  playSound('reward');
+  toast(`${item.name} 来陪你自习了`);
+}
+function unequipPet() {
+  if (!save.pets.equipped) return;
+  save.pets.equipped = null;
+  persist(); refreshMeta(); renderPets();
+  $('#petDialog').close();
+  toast('已卸下陪读宠物');
+}
+async function drawPets(count) {
+  if (petSpinning || !petItems.length) return;
+  const cost = PET_DRAW_COSTS[count];
+  if (save.dust < cost) { toast(`灵感不够，还需要 ${cost - save.dust} 点`); return; }
+  save.dust -= cost;
+  petSpinning = true;
+  renderPets(); refreshMeta(); persist();
+  const results = [];
+  try {
+    for (let i = 0; i < count; i++) {
+      const res = drawPetOne(count === 5 && i === count - 1);
+      results.push(res);
+      await spinPetWheel(res.item.no - 1, i === 0 ? 5 : 2, i === 0 ? 2200 : 950);
+      playSound('reward');
+    }
+    persist(); refreshMeta(); renderPets();
+    $('#petResultTitle').textContent = count === 5 ? '五连伙伴 · 都来见见吧' : `${results[0].item.name} · ${results[0].note}`;
+    $('#petResultCards').innerHTML = results.map(({ item, note }) => `<div class="pet-result-card"><img src="assets/pets/${item.file}" alt="${item.name}"><b>${item.name}</b><span>${petRarityInfo[item.rarity].name} · ${note}</span></div>`).join('');
+    $('#petResultDialog').showModal();
+    confetti(count === 5 ? 36 : 18);
+  } finally {
+    petSpinning = false;
+    renderPets(); refreshMeta(); persist();
+  }
+}
 function drawOne(forceMinRare = false) {
   save.gacha.total += 1;
   save.gacha.sinceSSR += 1;
@@ -597,7 +822,7 @@ function newRun() {
   pausedRemaining = 0;
   const stats = getPermanentStats();
   run = hydrateRun({
-    floor: 1, hp: stats.maxHp, maxHp: stats.maxHp, baseAttack: stats.baseAtk, attackMult: stats.attackMult,
+    floor: 1, hp: stats.maxHp, maxHp: stats.maxHp, baseAttack: stats.baseAtk, attackMult: stats.attackMult, petDust: stats.pet.dust,
     task: $('#taskInput').value.trim() || '今晚的学习任务',
     minutes: selectedMin, mode: selectedMode,
     focusMinutes: 0, breakMinutes: 0, completedFocus: 0, completedBreaks: 0, phase: 'focus',
@@ -696,6 +921,7 @@ function loadBattle() {
   $('.timer-ring').classList.toggle('break', isBreak);
   $('.focus-zone').classList.toggle('break', isBreak);
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'small');
+  renderPetCompanion();
   $('#battleSpeech').textContent = isBreak ? '学习要专注，休息也要认真。奶蛋陪你放松一下。' : run.floor % 5 === 0 ? '首领来了！别慌，完成这一轮专注再说。' : '小奶蛙已就位。先学十五分钟，就算赢。';
   $('#companionTitle').textContent = isBreak ? (isLongBreak() ? '长休息时间' : '短休息时间') : run.combo > 0 ? `连击 ×${run.combo} · 状态火热` : '专注搭子已就位';
   updateBars(); renderBuild();
@@ -777,6 +1003,7 @@ function resetTimer() {
   $('#roomType').textContent = isBreak ? (isLongBreak() ? '长休息 · 恢复斗志' : '短休息 · 放松一下') : run.floor % 5 === 0 ? `首领战${run.route ? ' · ' + run.route.name : ''}` : run.route ? run.route.name : '普通遭遇';
   $('#companionTitle').textContent = isBreak ? (isLongBreak() ? '长休息时间' : '短休息时间') : run.combo > 0 ? `连击 ×${run.combo} · 状态火热` : '专注搭子已就位';
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'small');
+  renderPetCompanion();
   document.title = '深夜自习室 · 奶蛙陪读';
   updateForecast();
 }
@@ -795,6 +1022,7 @@ function renderPausedTimer() {
   $('#battleSpeech').textContent = isBreak ? '休息已暂停。准备好再继续，不着急。' : '计时已暂停。处理完手头的事，再回来继续这一轮。';
   $('#companionTitle').textContent = '已暂停';
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'focus');
+  renderPetCompanion();
   document.title = `已暂停 · ${isBreak ? '休息' : run.task}`;
   updateForecast();
 }
@@ -833,6 +1061,7 @@ function startTimer(remainingOverride) {
   $('#giveUpFocus').textContent = isBreak ? '跳过休息' : '提前结算（剩余每分钟扣 1 斗志）';
   $('#timerLabel').textContent = isBreak ? (isLongBreak() ? '长休息中' : '休息中') : '保持心流';
   $('#battleMascot').innerHTML = mascotMarkup(isBreak ? 'break' : 'focus');
+  renderPetCompanion();
   $('#battleSpeech').textContent = isBreak ? '奶蛋正在充电。你也起来走走、喝口水吧。' : '小奶蛙安静陪读中。现在只看眼前这一件事。';
   $('#companionTitle').textContent = isBreak ? '休息也是正事' : '正在为你应援';
   localStorage.setItem('focusEnd', String(timerEndAt));
@@ -992,6 +1221,7 @@ function victory() {
   let gain = 5 + (run.build.curiosity || 0) * 3 + (run.floor % 5 === 0 ? 10 : 0) + (hasSet('economy', 3) ? 3 : 0) + (hasSet('economy', 5) ? 8 : 0) + (run.route ? run.route.dust || 0 : 0);
   if (run.floor % 3 === 0) gain += (run.build.scholarship || 0) * 12;
   if (run.mode === 'deep') gain = Math.round(gain * 1.3);
+  gain = Math.round(gain * (1 + (Number(run.petDust) || 0)));
   gain = Math.max(0, gain);
   save.dust += gain;
   run.dust += gain;
@@ -1319,6 +1549,7 @@ $('#soundBtn').onclick = () => { save.sound = !save.sound; persist(); refreshMet
 $('#journalBtn').onclick = openJournal;
 $('#openJournalHome').onclick = openJournal;
 $('#collectionHomeBtn').onclick = () => { show('collection'); renderCollection(); };
+$('#petsHomeBtn').onclick = () => { show('pets'); renderPets(); };
 $('#upgradeHomeBtn').onclick = () => { show('upgrade'); renderUpgrades(); };
 $('#closeSlot').onclick = () => $('#slotDialog').close();
 $('#clearSlot').onclick = () => {
@@ -1354,6 +1585,13 @@ $('#copyScore').onclick = async () => {
   toast(ok ? '成绩内容已复制，可粘贴到 GitHub Issue' : '复制失败，请手动选择预览内容');
 };
 $$('#rarityFilters button').forEach(btn => btn.onclick = () => { collectionFilter = btn.dataset.rarity; renderCollection(); });
+$('#petDraw1').onclick = () => drawPets(1);
+$('#petDraw5').onclick = () => drawPets(5);
+$('#closePetResult').onclick = () => $('#petResultDialog').close();
+$('#closePet').onclick = () => $('#petDialog').close();
+$('#equipPet').onclick = equipPet;
+$('#unequipPet').onclick = unequipPet;
+$$('#petRarityFilters button').forEach(btn => btn.onclick = () => { petFilter = btn.dataset.rarity; renderPets(); });
 $('#closeJournal').onclick = () => $('#journal').close();
 $('#journal').addEventListener('click', e => { if (e.target === $('#journal')) { const r = $('#journal').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('#journal').close(); } });
 $('#patBtn').onclick = () => {
@@ -1394,6 +1632,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 setMascots('happy');
+buildPetWheel();
 const bootLeaderboard = cachedLeaderboard();
 if (bootLeaderboard) lbEntries = bootLeaderboard;
 renderLeaderboard();
