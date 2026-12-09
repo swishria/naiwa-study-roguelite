@@ -1440,13 +1440,33 @@ async function submitToJsonStorage(d) {
   const remain = LB_COOLDOWN_MS - (Date.now() - last);
   if (remain > 0) throw new Error(`上榜太频繁，请 ${Math.ceil(remain / 1000)} 秒后再试`);
   // 写入统一走服务端 Worker：读-改-写、去重、校验、密钥保管都在服务端完成
-  const res = await fetch(LB_WORKER_SUBMIT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(d)
-  });
+  // 手机浏览器/微信内置浏览器可能长时间挂起请求，加超时避免按钮永久卡在「正在上榜…」
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  let res;
+  try {
+    res = await fetch(LB_WORKER_SUBMIT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(d),
+      signal: controller.signal
+    });
+  } catch (err) {
+    if (err && err.name === 'AbortError') throw new Error('连接榜单服务超时，请检查网络后重试；也可展开「备用：发布到 GitHub」手动上榜');
+    throw new Error('网络连接失败，请检查网络后重试');
+  }
   let data = {};
-  try { data = await res.json(); } catch (_) {}
+  try {
+    data = await Promise.race([
+      res.json(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 8000))
+    ]);
+  } catch (_) {
+    if (res.ok) data = {};
+    else throw new Error(`上榜失败（HTTP ${res.status}），请稍后重试`);
+  } finally {
+    clearTimeout(timeout);
+  }
   if (res.status === 429) throw new Error(`上榜太频繁，请 ${data.wait || 60} 秒后再试`);
   if (!res.ok) {
     const map = {
