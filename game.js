@@ -1,5 +1,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
+// 排行榜暂时隐藏：等待国内可访问的提交通道确定后再改为 true
+const ENABLE_LEADERBOARD = false;
 
 const enemies = [
   { name: '走神小鬼', icon: '◉', hp: 30, intent: '“就看一眼手机……”' },
@@ -1593,8 +1595,8 @@ $('#draw10').onclick = () => drawCards(10);
 $('#closeGacha').onclick = () => $('#gachaDialog').close();
 $('#closeItem').onclick = () => $('#itemDialog').close();
 $('#synthBtn').onclick = synthesizeStar;
-$('#leaderboardHomeBtn').onclick = () => { show('leaderboard'); loadLeaderboard(); };
-$('#resultLeaderboardBtn').onclick = () => { show('leaderboard'); loadLeaderboard(); };
+$('#leaderboardHomeBtn').onclick = () => { if (!ENABLE_LEADERBOARD) return; show('leaderboard'); loadLeaderboard(); };
+$('#resultLeaderboardBtn').onclick = () => { if (!ENABLE_LEADERBOARD) return; show('leaderboard'); loadLeaderboard(); };
 $('#lbRefresh').onclick = () => loadLeaderboard(true);
 $('#lbSubmit').onclick = openScoreDialog;
 $('#closeScore').onclick = () => $('#scoreDialog').close();
@@ -1663,6 +1665,12 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && currentScreen === 'battle' && !timerId && run && !settling) updateForecast();
 });
 
+if (!ENABLE_LEADERBOARD) {
+  ['#leaderboardHomeBtn', '#resultLeaderboardBtn'].forEach(sel => {
+    const el = $(sel);
+    if (el) el.style.display = 'none';
+  });
+}
 setMascots('happy');
 buildPetWheel();
 const bootLeaderboard = cachedLeaderboard();
