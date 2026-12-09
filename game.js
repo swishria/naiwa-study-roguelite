@@ -75,6 +75,11 @@ const SLOT_UNLOCK_COSTS = [0, 60, 150];
 const MAX_STAR = 3;
 const PITY_LIMIT = 80;
 const DRAW_COSTS = { 1: 15, 10: 135 };
+const LB_REPO = 'swishria/naiwa-study-roguelite';
+const LB_API = `https://api.github.com/repos/${LB_REPO}/issues?state=open&per_page=100&sort=created&direction=desc`;
+const LB_TITLE_PREFIX = '[奶蛙榜单]';
+const LB_CACHE_KEY = 'naiwaLeaderboardCache';
+const LB_TTL = 10 * 60 * 1000;
 const COLLECTION_BASE_BUFF = {
   N: { hp: 3, atk: .01 },
   R: { hp: 4, atk: .02 },
@@ -135,6 +140,7 @@ function loadSave() {
   data.gacha.sinceSSR = Number(data.gacha.sinceSSR) || 0;
   data.gacha.total = Number(data.gacha.total) || 0;
   data.sound = data.sound !== false;
+  data.leaderName = String(data.leaderName || '').slice(0, 16);
   if (!data.daily || data.daily.date !== localDate()) data.daily = freshDaily();
   if (!Array.isArray(data.daily.claimed)) data.daily.claimed = [];
   return data;
@@ -154,6 +160,10 @@ let timerEndAt = 0;
 let timerRingTotal = 0;
 let reflectionNext = null;
 let currentCollectionItem = null;
+let lbEntries = [];
+let lbSort = 'floor';
+let lbLoading = false;
+let lastRunStats = null;
 const collectionItems = Array.isArray(window.NAIWA_COLLECTION) ? window.NAIWA_COLLECTION : [];
 const rarityInfo = window.NAIWA_RARITY || {};
 function starCost(item) { return (rarityInfo[item.rarity] || {}).starCost || 2; }
@@ -1080,6 +1090,84 @@ function renderBuild() {
   }).join('') : '<small style="color:#647058">击败第一只拖延怪后，选择你的第一个能力。</small>';
   $('#buildList').innerHTML = (setRows ? `<div class="set-list">${setRows}</div>` : '') + itemRows;
 }
+function parseScoreIssue(issue) {
+  if (!issue || issue.pull_request || !String(issue.title || '').startsWith(LB_TITLE_PREFIX)) return null;
+  const m = String(issue.body || '').match(/<!--\s*naiwa-score\s*([\s\S]*?)\s*-->/);
+  if (!m) return null;
+  let d;
+  try { d = JSON.parse(m[1]); } catch (_) { return null; }
+  if (!d || !d.name) return null;
+  const num = k => Math.max(0, Math.min(999999, Math.floor(Number(d[k]) || 0)));
+  return {
+    name: String(d.name).slice(0, 16), floor: num('floor'), minutes: num('minutes'),
+    kills: num('kills'), combo: num('combo'), at: String(d.at || '').slice(0, 10), url: issue.html_url
+  };
+}
+function cachedLeaderboard() {
+  try {
+    const c = JSON.parse(localStorage.getItem(LB_CACHE_KEY) || 'null');
+    if (c && Array.isArray(c.entries) && Date.now() - c.at < LB_TTL) return c.entries;
+  } catch (_) {}
+  return null;
+}
+async function loadLeaderboard(force) {
+  if (lbLoading) return;
+  const cached = cachedLeaderboard();
+  if (!force && cached) { lbEntries = cached; renderLeaderboard(); return; }
+  lbLoading = true;
+  $('#lbStatus').classList.remove('error');
+  $('#lbStatus').textContent = '正在读取共享榜单…';
+  try {
+    const res = await fetch(LB_API, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) throw new Error(res.status === 403 ? 'GitHub 公开接口暂时限流' : `读取失败（HTTP ${res.status}）`);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('返回格式异常');
+    lbEntries = data.map(parseScoreIssue).filter(Boolean);
+    try { localStorage.setItem(LB_CACHE_KEY, JSON.stringify({ at: Date.now(), entries: lbEntries })); } catch (_) {}
+    renderLeaderboard();
+  } catch (err) {
+    renderLeaderboard();
+    $('#lbStatus').classList.add('error');
+    $('#lbStatus').textContent = `${err.message || '网络不可用'}。${lbEntries.length ? '下面显示的是上次缓存的榜单。' : '稍后再点「刷新榜单」重试。'}`;
+  } finally { lbLoading = false; }
+}
+function renderLeaderboard() {
+  const labels = { floor: '抵达层数', minutes: '专注分钟', kills: '击败数', combo: '最高连击' };
+  const sorted = lbEntries.slice().sort((a, b) => (b[lbSort] - a[lbSort]) || (b.floor - a.floor) || (b.minutes - a.minutes));
+  $('#lbRows').innerHTML = sorted.length ? sorted.slice(0, 50).map((e, i) => `<div class="lb-row"><span class="lb-rank">${i + 1}</span><span class="lb-name"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a></span><span class="lb-num">${e.floor}</span><span class="lb-num">${e.minutes}</span><span class="lb-num">${e.kills}</span><span class="lb-num">${e.combo}</span><span class="lb-date">${esc(e.at)}</span></div>`).join('') : '<div class="lb-empty">还没有人提交成绩。<br>成为第一个把今晚写进榜单的奶蛙吧。</div>';
+  $$('#lbSort button').forEach(b => b.classList.toggle('selected', b.dataset.sort === lbSort));
+  $('#lbHomeCount').textContent = lbEntries.length ? `${lbEntries.length} 条成绩` : '点击加载';
+  if (!$('#lbStatus').classList.contains('error')) $('#lbStatus').textContent = lbEntries.length ? `共 ${lbEntries.length} 条成绩 · 按「${labels[lbSort]}」排序 · 只显示前 50 名` : '榜单还是空的，等你来占第一行。';
+}
+function scorePayload() {
+  const name = String($('#scoreName').value || '').trim().slice(0, 16) || '匿名奶蛙';
+  const s = lastRunStats || { floor: save.best || 0, minutes: save.totalFocus || 0, kills: save.totalWins || 0, combo: 0 };
+  const num = v => Math.max(0, Math.floor(Number(v) || 0));
+  return { name, floor: num(s.floor), minutes: num(s.minutes), kills: num(s.kills), combo: num(s.combo), at: localDate() };
+}
+function scoreBody(d) {
+  return `【奶蛙陪读 · 远征成绩】\n玩家：${d.name}\n抵达层数：${d.floor}\n专注分钟：${d.minutes}\n击败拖延怪：${d.kills}\n最高连击：${d.combo}\n提交日期：${d.at}\n\n<!-- naiwa-score ${JSON.stringify(d)} -->`;
+}
+function updateScorePreview() {
+  const d = scorePayload();
+  $('#scorePreview').textContent = `${d.name} · 第 ${d.floor} 层 · 专注 ${d.minutes} 分钟 · 击败 ${d.kills} · 连击 ${d.combo}\n${d.at}`;
+}
+function openScoreDialog() {
+  $('#scoreName').value = save.leaderName || '';
+  $('#scoreSource').textContent = lastRunStats ? '数据取自刚刚结束的远征。' : '当前没有刚结束的远征，使用你的累计数据。';
+  updateScorePreview();
+  $('#scoreDialog').showModal();
+  setTimeout(() => $('#scoreName').focus(), 40);
+}
+async function copyScoreText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (_) {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch (_) { return false; }
+}
 function endRun() {
   if (!run) return;
   if (timerId) clearInterval(timerId);
@@ -1106,6 +1194,7 @@ function endRun() {
   $('#resultBadges').innerHTML = newBadges.map(b => `<span class="new-badge">新纪念章 · ${b.name}</span>`).join('');
   const done = dailyQuestDefs.filter(q => (save.daily[q.metric] || 0) >= q.target).length;
   $('#resultDaily').innerHTML = `完成 <b>${run.completedFocus}</b> 轮番茄 · 休息 <b>${Math.round(run.breakMinutes * 10) / 10}</b> 分钟 · 今日委托 <b>${done}/3</b> · 奶蛙等级 <b>Lv.${levelFor(save.totalFocus)}</b>`;
+  lastRunStats = { floor: run.floor, minutes: Math.round(run.focusMinutes), kills: run.kills, combo: run.maxCombo };
   show('result'); refreshMeta();
   if (run.focusMinutes) { confetti(34); playSound('victory'); }
   run = null;
@@ -1156,6 +1245,28 @@ $('#draw10').onclick = () => drawCards(10);
 $('#closeGacha').onclick = () => $('#gachaDialog').close();
 $('#closeItem').onclick = () => $('#itemDialog').close();
 $('#synthBtn').onclick = synthesizeStar;
+$('#leaderboardHomeBtn').onclick = () => { show('leaderboard'); loadLeaderboard(); };
+$('#resultLeaderboardBtn').onclick = () => { show('leaderboard'); loadLeaderboard(); };
+$('#lbRefresh').onclick = () => loadLeaderboard(true);
+$('#lbSubmit').onclick = openScoreDialog;
+$('#closeScore').onclick = () => $('#scoreDialog').close();
+$('#scoreName').addEventListener('input', updateScorePreview);
+$$('#lbSort button').forEach(b => b.onclick = () => { lbSort = b.dataset.sort; renderLeaderboard(); });
+$('#openScore').onclick = () => {
+  const d = scorePayload();
+  save.leaderName = d.name; persist();
+  const title = `${LB_TITLE_PREFIX} ${d.name} · 第${d.floor}层 · ${d.minutes}分钟`;
+  const url = `https://github.com/${LB_REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(scoreBody(d))}`;
+  window.open(url, '_blank', 'noopener');
+  $('#scoreDialog').close();
+  toast('已打开 GitHub 发布页，发布 Issue 后即可上榜');
+};
+$('#copyScore').onclick = async () => {
+  const d = scorePayload();
+  save.leaderName = d.name; persist();
+  const ok = await copyScoreText(scoreBody(d));
+  toast(ok ? '成绩内容已复制，可粘贴到 GitHub Issue' : '复制失败，请手动选择预览内容');
+};
 $$('#rarityFilters button').forEach(btn => btn.onclick = () => { collectionFilter = btn.dataset.rarity; renderCollection(); });
 $('#closeJournal').onclick = () => $('#journal').close();
 $('#journal').addEventListener('click', e => { if (e.target === $('#journal')) { const r = $('#journal').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('#journal').close(); } });
@@ -1197,5 +1308,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 setMascots('happy');
+const bootLeaderboard = cachedLeaderboard();
+if (bootLeaderboard) lbEntries = bootLeaderboard;
+renderLeaderboard();
 refreshMeta();
 checkBadges();

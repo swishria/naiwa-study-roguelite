@@ -34,6 +34,7 @@
           <button id="continueBtn" class="ghost hidden">继续远征</button>
           <button id="collectionHomeBtn" class="ghost">奶蛙收集墙 <span id="collectionProgressHome">0/56</span></button>
           <button id="upgradeHomeBtn" class="ghost">永久成长 <span id="upgradeSummaryHome">斗志 50 · 攻击 ×1.0</span></button>
+          <button id="leaderboardHomeBtn" class="ghost">在线排行榜 <span id="lbHomeCount">点击加载</span></button>
         </div>
         <div class="feature-row">
           <span><i>01</i> 15 分钟短回合</span>
@@ -179,7 +180,16 @@
       <div id="resultBadges" class="result-badges"></div>
       <div class="stats"><div><b id="statFocus">0</b><span>本次专注 / 分钟</span></div><div><b id="statFloor">0</b><span>击败拖延怪</span></div><div><b id="statDust">0</b><span>本次灵感</span></div><div><b id="statCombo">0</b><span>最高连击</span></div></div>
       <div id="resultDaily" class="result-daily"></div>
-      <div class="result-actions"><button id="againBtn" class="primary">趁热再来一局 <span>→</span></button><button class="ghost" data-go="home">返回大厅</button></div>
+      <div class="result-actions"><button id="againBtn" class="primary">趁热再来一局 <span>→</span></button><button id="resultLeaderboardBtn" class="ghost">把成绩送上榜单</button><button class="ghost" data-go="home">返回大厅</button></div>
+    </section>
+
+    <section id="leaderboard" class="screen leaderboard-screen">
+      <button class="back" data-go="home">← 返回大厅</button>
+      <div class="lb-head"><p class="eyebrow">深夜自习室 · 共享榜单</p><h1>奶蛙远征排行榜</h1><p>成绩来自所有玩家发布的 GitHub Issue。这里不贩卖焦虑，只给每一份坚持一个坐标。</p></div>
+      <div class="lb-toolbar"><div id="lbSort" class="lb-tabs"><button class="selected" data-sort="floor">抵达层数</button><button data-sort="minutes">专注分钟</button><button data-sort="kills">击败数</button><button data-sort="combo">最高连击</button></div><div class="lb-actions"><button id="lbRefresh" class="ghost">刷新榜单</button><button id="lbSubmit" class="primary">提交我的成绩</button></div></div>
+      <div id="lbStatus" class="lb-status">正在准备榜单…</div>
+      <div class="lb-board"><div class="lb-head-row"><span>排名</span><span>玩家</span><span>层</span><span>专注</span><span>击败</span><span>连击</span><span>日期</span></div><div id="lbRows"></div></div>
+      <p class="lb-note">榜单由公开 Issue 汇总，成绩由玩家自行提交；公开接口有每小时限流，页面已自动缓存 10 分钟。</p>
     </section>
   </main>
 
@@ -221,6 +231,15 @@
     <button id="closeItem" class="icon-btn" aria-label="关闭收藏详情">×</button>
     <img id="itemImage" alt="" />
     <div class="item-copy"><span id="itemRarity" class="item-rarity"></span><h2 id="itemName"></h2><div id="itemStars" class="item-stars"></div><p id="itemDesc"></p><small id="itemCount"></small><div class="item-synth"><span id="itemFragments"></span><button id="synthBtn" class="primary">合成升星</button></div></div>
+  </dialog>
+  <dialog id="scoreDialog" class="score-dialog">
+    <button id="closeScore" class="icon-btn" aria-label="关闭成绩提交">×</button>
+    <p class="eyebrow">提交远征成绩</p><h2>把今晚写进榜单</h2>
+    <p class="score-tip">填写昵称后会生成一个已填好成绩的 GitHub Issue 链接。点击「前往发布」并登录 GitHub 发布 Issue，成绩就会出现在这里。</p>
+    <p id="scoreSource" class="score-source"></p>
+    <label for="scoreName">你的昵称</label><input id="scoreName" maxlength="16" placeholder="例如：深夜码字蛙" />
+    <div id="scorePreview" class="score-preview"></div>
+    <div class="score-actions"><button id="copyScore" class="ghost">复制成绩内容</button><button id="openScore" class="primary">前往 GitHub 发布</button></div>
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
