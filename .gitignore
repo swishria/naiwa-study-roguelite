@@ -4,6 +4,7 @@
 新建文件夹/
 宠物/
 .playwright-cli/
+*.apk
 *.log
 .DS_Store
 Thumbs.db
