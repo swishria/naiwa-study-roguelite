@@ -12,8 +12,8 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171d16'/%3E%3Cpath d='M32 12C19 12 14 25 15 39c1 13 9 18 17 18s16-5 17-18C50 25 45 12 32 12Z' fill='%23f2d43d' stroke='%23344326' stroke-width='2'/%3E%3Ccircle cx='24' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='40' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='24' cy='31' r='3' fill='%23172014'/%3E%3Ccircle cx='40' cy='31' r='3' fill='%23172014'/%3E%3Cpath d='M25 43q7 8 14 0' fill='none' stroke='%2371332c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
   <title>深夜自习室 · 奶蛙陪读</title>
-  <link rel="stylesheet" href="style.css?v=4" />
-  <link rel="stylesheet" href="collection.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="collection.css?v=7" />
 </head>
 <body>
   <div class="noise"></div>
@@ -24,6 +24,7 @@
         <span title="连续学习天数">连学 <b id="streak">0</b> 天</span>
         <span title="可用于解锁与重抽的灵感">灵感 <b id="dust">0</b></span>
         <span class="level-pill" title="每累计专注 25 分钟升一级">Lv.<b id="level">1</b></span>
+        <button id="changelogBtn" class="icon-btn changelog-btn" title="更新公告" aria-label="查看更新公告">新</button>
         <button id="journalBtn" class="icon-btn journal-btn" title="奶蛙手账" aria-label="打开奶蛙手账">账</button>
         <button id="soundBtn" class="icon-btn" title="切换音效" aria-label="切换音效">♪</button>
       </div>
@@ -50,6 +51,14 @@
         <button id="openJournalHome" class="home-record" title="打开奶蛙手账">奶蛙已经陪你专注 <b id="totalFocusHome">0</b> 分钟 · 最深 <b id="bestFloorHome">0</b> 层</button>
       </div>
       <div class="home-right">
+        <div class="checkin-card">
+          <div class="checkin-left">
+            <p class="eyebrow">每日签到</p>
+            <h3>连续 <b id="checkinStreak">0</b> 天</h3>
+            <small id="checkinHint">今天还没签到，领走你的灵感</small>
+          </div>
+          <button id="checkinBtn" class="primary checkin-btn">签到 +8</button>
+        </div>
         <div class="mascot-stage">
           <div class="stage-stars"><i></i><i></i><i></i><i></i><i></i></div>
           <div id="homeSpeech" class="speech-bubble">学不动？先学十五分钟，奶蛙陪你！</div>
@@ -295,11 +304,18 @@
     </details>
     <div class="score-actions"><button id="autoSubmit" class="primary">一键上榜</button></div>
   </dialog>
+  <dialog id="changelogDialog" class="changelog-dialog">
+    <button id="closeChangelog" class="icon-btn" aria-label="关闭公告">×</button>
+    <p class="eyebrow">WHAT'S NEW</p><h2>更新公告</h2>
+    <p class="changelog-lead">奶蛙又在深夜悄悄升级了。每次改动都写在这里，方便你回看。</p>
+    <div id="changelogList" class="changelog-list"></div>
+    <button id="changelogOk" class="primary wide">知道了，继续专注</button>
+  </dialog>
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
-  <script src="collection.js?v=6"></script>
-  <script src="pets.js?v=6"></script>
-  <script src="game.js?v=6"></script>
+  <script src="collection.js?v=7"></script>
+  <script src="pets.js?v=7"></script>
+  <script src="game.js?v=7"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {

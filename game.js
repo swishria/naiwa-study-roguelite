@@ -3,6 +3,31 @@ const $$ = s => document.querySelectorAll(s);
 // 排行榜暂时隐藏：等待国内可访问的提交通道确定后再改为 true
 const ENABLE_LEADERBOARD = false;
 
+// 版本与更新公告
+const APP_VERSION = '2026.12.13';
+const CHANGELOG = [
+  {
+    version: '2026.12.13', date: '2026-12-13', title: '更公平，也更自律的一次更新',
+    items: [
+      '伤害由真实专注分钟数决定：专注 1 分钟才有 1 点基础伤害，快速结束再也刷不出高分',
+      '完成一个完整「专注 + 休息」周期，下一轮专注伤害 ×2',
+      '离开页面或切到后台会自动暂停计时，后台时间不再计入专注',
+      '专注与休息改为自动开始，不用再点「开始」按钮确认',
+      '新增每日签到，连续 3 / 7 / 30 天有额外灵感',
+      '新增更新公告，随时回看每次改动'
+    ]
+  }
+];
+
+// 每日签到：基础灵感 + 连续签到额外奖励
+const CHECKIN_BASE = 8;
+function checkinBonus(streak) {
+  if (streak >= 30) return 30;
+  if (streak >= 7) return 12;
+  if (streak >= 3) return 5;
+  return 0;
+}
+
 const enemies = [
   { name: '走神小鬼', icon: '◉', hp: 30, intent: '“就看一眼手机……”' },
   { name: '短视频魅影', icon: '◈', hp: 48, intent: '无限下滑，正在偷走你的时间。' },
@@ -17,16 +42,16 @@ const bosses = [
 ];
 const rewards = [
   { id: 'flow', icon: '≈', name: '心流余波', desc: '下一次攻击伤害 +35%。', rare: '普通', max: 4, tags: ['延时收益'] },
-  { id: 'pomodoro', icon: '◴', name: '番茄超载', desc: '基础伤害 +10，立刻恢复 8 点斗志。', rare: '普通', max: 5, tags: ['伤害', '恢复'] },
+  { id: 'pomodoro', icon: '◴', name: '番茄超载', desc: '伤害倍率 +25%，立刻恢复 8 点斗志。', rare: '普通', max: 5, tags: ['伤害', '恢复'] },
   { id: 'clarity', icon: '✧', name: '澄明一刻', desc: '每次攻击有 20% 概率造成双倍暴击。', rare: '稀有', max: 3, tags: ['暴击'] },
   { id: 'shield', icon: '⬡', name: '自律护盾', desc: '每回合受到的反噬伤害 -5。', rare: '普通', max: 4, tags: ['防御'] },
-  { id: 'snowball', icon: '❉', name: '复利效应', desc: '每深入一层，永久增加 4 点伤害。', rare: '稀有', max: 4, tags: ['成长'] },
+  { id: 'snowball', icon: '❉', name: '复利效应', desc: '每深入一层，伤害倍率 +6%。', rare: '稀有', max: 4, tags: ['成长'] },
   { id: 'secondwind', icon: '↻', name: '再来五分钟', desc: '斗志低于 40% 时，攻击伤害 +60%。', rare: '史诗', max: 1, tags: ['绝地反击'] },
   { id: 'deepwork', icon: '◆', name: '深度工作', desc: '首领战造成的伤害 +50%。', rare: '史诗', max: 2, tags: ['首领'] },
   { id: 'curiosity', icon: '?', name: '好奇心', desc: '每次击败怪物额外获得 3 点灵感。', rare: '稀有', max: 3, tags: ['经济'] },
   { id: 'momentum', icon: '»', name: '连击放大器', desc: '每层连击的伤害加成额外 +5%。', rare: '稀有', max: 3, tags: ['连击'] },
   { id: 'firststrike', icon: '➤', name: '先声夺人', desc: '每只怪物的第一击伤害 +50%。', rare: '普通', max: 3, tags: ['爆发'] },
-  { id: 'focusmaster', icon: '◎', name: '专注大师', desc: '基础伤害 +8，让每次专注更锋利。', rare: '普通', max: 5, tags: ['稳定伤害'] },
+  { id: 'focusmaster', icon: '◎', name: '专注大师', desc: '伤害倍率 +20%，让每次专注更锋利。', rare: '普通', max: 5, tags: ['稳定伤害'] },
   { id: 'ironwill', icon: '♜', name: '钢铁意志', desc: '斗志上限 +20，并立刻恢复 20 点。', rare: '稀有', max: 3, tags: ['生存', '成长'] },
   { id: 'lucky', icon: '☘', name: '蛙来运转', desc: '每次攻击有 15% 概率造成三倍伤害。', rare: '史诗', max: 1, tags: ['幸运'] },
   { id: 'nightowl', icon: '☾', name: '深夜 buff', desc: '21:00–05:00 之间，攻击伤害 +20%。', rare: '稀有', max: 2, tags: ['时段'] },
@@ -42,7 +67,7 @@ const rewardSets = {
 };
 const setDefs = {
   flow: { name: '心流', color: '#75d7b4', desc: '3件：伤害 +8% · 5件：伤害 +15%' },
-  focus: { name: '专注', color: '#f3d84b', desc: '3件：基础伤害 +6 · 5件：基础伤害 +12' },
+  focus: { name: '专注', color: '#f3d84b', desc: '3件：伤害倍率 +20% · 5件：伤害倍率 +40%' },
   crit: { name: '锋芒', color: '#ed705c', desc: '3件：暴击率 +10% · 5件：暴击变为 2.5 倍' },
   guard: { name: '自律', color: '#8bc34a', desc: '3件：反噬 -3 · 5件：休息多恢复 5 斗志' },
   economy: { name: '灵感', color: '#c69cff', desc: '3件：胜利灵感 +3 · 5件：胜利灵感 +8' },
@@ -168,6 +193,10 @@ function loadSave() {
   data.leaderToken = String(data.leaderToken || '').trim();
   if (!data.daily || data.daily.date !== localDate()) data.daily = freshDaily();
   if (!Array.isArray(data.daily.claimed)) data.daily.claimed = [];
+  data.checkin = data.checkin && typeof data.checkin === 'object' ? data.checkin : {};
+  data.checkin.last = /^\d{4}-\d{2}-\d{2}$/.test(String(data.checkin.last || '')) ? data.checkin.last : '';
+  data.checkin.streak = Math.max(0, Number(data.checkin.streak) || 0);
+  data.seenVersion = String(data.seenVersion || '');
   return data;
 }
 let save = loadSave();
@@ -373,6 +402,7 @@ function hydrateRun(r) {
   r.flow = !!r.flow;
   r.notifiedDaily = r.notifiedDaily || [];
   r._focusElapsed = Number(r._focusElapsed) || 0;
+  r.cycleDoubled = !!r.cycleDoubled;
   r.awaitingRoute = !!r.awaitingRoute;
   r.pendingReward = !!r.pendingReward;
   r.route = r.route || null;
@@ -395,6 +425,7 @@ function refreshMeta() {
   const stats = getPermanentStats();
   $('#upgradeSummaryHome').textContent = `斗志 ${stats.maxHp} · 攻击 ×${stats.attackMult.toFixed(2)}`;
   renderDaily();
+  renderCheckin();
 }
 function renderDaily() {
   const daily = save.daily;
@@ -406,6 +437,44 @@ function renderDaily() {
     return `<div class="daily-quest"><b>${q.title}</b><small>${value}/${q.target} ${q.unit} · 奖励 ${q.reward} 灵感</small><div class="quest-progress"><i style="width:${value / q.target * 100}%"></i></div><button class="quest-claim" data-claim="${q.key}" ${claimed || !done ? 'disabled' : ''}>${claimed ? '已领取' : done ? '领取' : '进行中'}</button></div>`;
   }).join('');
   $$('[data-claim]').forEach(btn => btn.onclick = () => claimDaily(btn.dataset.claim));
+}
+function renderCheckin() {
+  const today = localDate();
+  const done = save.checkin.last === today;
+  const streak = save.checkin.streak || 0;
+  $('#checkinStreak').textContent = streak;
+  $('#checkinHint').textContent = done
+    ? (streak >= 7 ? '今天已签到，连续 7 天以上，奶蛙为你骄傲' : '今天已签到，明天再来连得更长')
+    : '今天还没签到，领走你的灵感';
+  const btn = $('#checkinBtn');
+  btn.disabled = done;
+  btn.textContent = done ? '今日已签 ✓' : `签到 +${CHECKIN_BASE}`;
+}
+function doCheckin() {
+  const today = localDate();
+  if (save.checkin.last === today) { toast('今天已经签到过了，明天再来'); return; }
+  const yesterday = localDate(new Date(Date.now() - 86400000));
+  save.checkin.streak = save.checkin.last === yesterday ? (save.checkin.streak || 0) + 1 : 1;
+  save.checkin.last = today;
+  const bonus = checkinBonus(save.checkin.streak);
+  const gain = CHECKIN_BASE + bonus;
+  save.dust += gain;
+  persist(); refreshMeta(); playSound('reward'); confetti(18);
+  toast(`签到成功：灵感 +${gain}${bonus ? `（连续 ${save.checkin.streak} 天额外 +${bonus}）` : ''}`);
+  $('#checkinHint').textContent = `连续 ${save.checkin.streak} 天，明天继续保持`;
+}
+function renderChangelog() {
+  $('#changelogList').innerHTML = CHANGELOG.map(c => `
+    <article class="changelog-entry">
+      <div class="ce-head"><span class="ce-ver">v${c.version}</span><span class="ce-date">${c.date}</span></div>
+      <h3>${c.title}</h3>
+      <ul>${c.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>
+    </article>`).join('');
+}
+function openChangelog(markSeen = true) {
+  renderChangelog();
+  $('#changelogDialog').showModal();
+  if (markSeen) { save.seenVersion = APP_VERSION; persist(); }
 }
 function upgradeValue(key, level) {
   const def = upgradeDefs[key];
@@ -829,7 +898,7 @@ function newRun() {
     minutes: selectedMin, mode: selectedMode,
     focusMinutes: 0, breakMinutes: 0, completedFocus: 0, completedBreaks: 0, phase: 'focus',
     build: {}, enemyHp: 0, enemyMax: 0, awaitingRoute: true, route: null, mapOptions: null,
-    combo: 0, maxCombo: 0, kills: 0, dust: 0, flow: false, opened: false,
+    combo: 0, maxCombo: 0, kills: 0, dust: 0, flow: false, opened: false, cycleDoubled: false,
     rerollsLeft: 1, notifiedDaily: [], startedAt: Date.now()
   });
   save.activeRun = run; persist();
@@ -930,14 +999,18 @@ function loadBattle() {
   let paused = null;
   try { paused = JSON.parse(localStorage.getItem('focusPaused') || 'null'); } catch (_) {}
   const savedEnd = Number(localStorage.getItem('focusEnd') || 0);
+  // 不信任遗留的绝对到期时间：关闭页面 / 挂后台期间的时间一律不补算，防止刷专注
+  if (savedEnd) localStorage.removeItem('focusEnd');
   if (paused && paused.phase === run.phase && paused.remaining > 0) {
     timerPaused = true;
     pausedRemaining = paused.remaining;
     run._timerOriginal = paused.original || phaseSeconds();
     renderPausedTimer();
-  } else if (savedEnd > Date.now()) startTimer(Math.ceil((savedEnd - Date.now()) / 1000));
-  else if (savedEnd) { localStorage.removeItem('focusEnd'); startTimer(1); }
-  else resetTimer();
+  } else {
+    localStorage.removeItem('focusPaused');
+    resetTimer();
+    autoStart(); // 进入新阶段自动开始，无需再点按钮确认
+  }
   save.activeRun = run; persist();
 }
 function updateBars() {
@@ -951,10 +1024,18 @@ function updateBars() {
 }
 function fmt(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
-function baseDamage() {
-  let dmg = (run.baseAttack || 30) + (run.floor - 1) * 3 + (run.build.pomodoro || 0) * 10 + (run.build.focusmaster || 0) * 8 + (run.floor - 1) * (run.build.snowball || 0) * 4;
-  if (hasSet('focus', 3)) dmg += 6;
-  if (hasSet('focus', 5)) dmg += 12;
+function baseDamage(focusMinutes) {
+  // 伤害根基 = 真实专注分钟数。所有构筑只提供倍率，
+  // 因此快速提前结束（专注不足 1 分钟）时伤害为 0，选再多技能也刷不出分。
+  let dmg = Math.max(0, Number(focusMinutes) || 0);
+  // 永久成长 / 收藏助战 / 宠物 / 攻击倍率，全部折算成倍率
+  dmg *= ((run.baseAttack || 30) / 30) * (run.attackMult || 1);
+  dmg *= 1 + Math.min(Math.max(0, run.floor - 1), 40) * .02;
+  if (run.build.pomodoro) dmg *= 1 + run.build.pomodoro * .25;
+  if (run.build.focusmaster) dmg *= 1 + run.build.focusmaster * .2;
+  if (run.build.snowball) dmg *= 1 + (run.floor - 1) * run.build.snowball * .06;
+  if (hasSet('focus', 3)) dmg *= 1.2;
+  if (hasSet('focus', 5)) dmg *= 1.4;
   if (run.combo > 0) dmg *= 1 + Math.min(run.combo - 1, 5) * .12 + (run.build.momentum || 0) * .05 + (hasSet('combo', 3) ? .05 : 0);
   if (run.flow) dmg *= 1.35;
   if (hasSet('flow', 3)) dmg *= 1.08;
@@ -965,22 +1046,30 @@ function baseDamage() {
   if (!run.opened && run.route && run.route.firstHit) dmg *= 1 + run.route.firstHit;
   const h = new Date().getHours();
   if ((h >= 21 || h < 5) && run.build.nightowl) dmg *= 1.2;
-  dmg *= (run.attackMult || 1);
-  return Math.round(dmg);
+  return Math.max(0, Math.round(dmg));
 }
 function updateForecast(ratio = 1) {
   const el = $('#attackForecast');
   if (run.phase === 'break') {
     el.textContent = isLongBreak() ? '长休息 · 让大脑真正慢下来' : '短休息 · 不攻击，只恢复';
     el.classList.remove('lethal');
-    $('#buffLine').textContent = '休息完成后恢复 5 点斗志，再进入下一轮专注。';
+    $('#buffLine').textContent = run.cycleDoubled ? '完整专注 + 休息周期已完成：下一轮伤害翻倍！' : '休息完成后恢复 5 点斗志，再进入下一轮专注。';
     return;
   }
-  const dmg = Math.round(baseDamage() * ratio);
+  const minutes = run.minutes || 0;
+  const dmg = Math.max(0, Math.round(baseDamage(minutes) * ratio * (run.cycleDoubled ? 2 : 1)));
   const lethal = dmg >= run.enemyHp;
-  el.innerHTML = `本次攻击预计 <b>${dmg}</b> 伤害 · ${lethal ? '<span style="color:var(--green)">可一击击败</span>' : `还需 ${Math.ceil(run.enemyHp / dmg)} 次专注`}`;
+  el.innerHTML = `专注 ${minutes} 分钟可造成 <b>${dmg}</b> 伤害${run.cycleDoubled ? '（周期翻倍）' : ''} · ${lethal ? '<span style="color:var(--green)">可一击击败</span>' : `还需约 ${Math.max(1, Math.ceil(run.enemyHp / dmg))} 轮`}`;
   el.classList.toggle('lethal', lethal);
-  $('#buffLine').textContent = run.combo > 0 ? `连击加成生效中：下次完成专注，伤害再提升。` : '完成专注后进入休息，再开始下一轮。';
+  $('#buffLine').textContent = run.cycleDoubled
+    ? '周期加成生效中：这一轮专注伤害 ×2，完成后重新开始累计。'
+    : (run.combo > 0 ? `连击 ×${run.combo} 加成生效中，专注越久伤害越高。` : '伤害来自真实专注分钟；完成一整轮专注 + 休息，下一轮伤害翻倍。');
+}
+// 阶段切换后自动开始计时；页面在后台时不自动跑，避免挂后台刷专注
+function autoStart() {
+  if (!run || settling || timerId || timerPaused) return;
+  if (document.hidden) return;
+  startTimer();
 }
 function resetTimer() {
   if (timerId) clearInterval(timerId);
@@ -1028,7 +1117,7 @@ function renderPausedTimer() {
   document.title = `已暂停 · ${isBreak ? '休息' : run.task}`;
   updateForecast();
 }
-function pauseTimer() {
+function pauseTimer(silent = false) {
   if (!run || !timerId) return;
   pausedRemaining = Math.max(1, Math.ceil((timerEndAt - Date.now()) / 1000));
   clearInterval(timerId);
@@ -1038,6 +1127,7 @@ function pauseTimer() {
   localStorage.setItem('focusPaused', JSON.stringify({ remaining: pausedRemaining, original: run._timerOriginal, phase: run.phase }));
   renderPausedTimer();
   persist();
+  if (silent) return;
   beep(380, .09);
   toast(run.phase === 'break' ? '休息已暂停' : '专注已暂停，时间不会继续走');
 }
@@ -1070,6 +1160,8 @@ function startTimer(remainingOverride) {
   tick();
   timerId = setInterval(tick, 1000);
   function tick() {
+    // 页面进入后台立即暂停，后台流逝的时间不计入专注，杜绝挂机刷分
+    if (document.hidden) { pauseTimer(true); return; }
     const left = Math.max(0, Math.ceil((timerEndAt - Date.now()) / 1000));
     $('#timer').textContent = fmt(left);
     $('#progressRing').style.strokeDashoffset = 565.49 * (1 - left / timerRingTotal);
@@ -1094,11 +1186,13 @@ function finishBreak(early) {
     run.completedBreaks += 1;
     const heal = 5 + (hasSet('guard', 5) ? 5 : 0);
     run.hp = Math.min(run.maxHp, run.hp + heal);
+    // 完成一整轮「专注 + 休息」，下一轮专注伤害翻倍
+    run.cycleDoubled = true;
     playSound('reward');
-    toast(`休息完成：斗志 +${heal}，准备下一轮专注`);
+    toast(`完整周期达成：斗志 +${heal}，下一轮专注伤害 ×2`);
   } else {
     beep(420, .08);
-    toast('已跳过休息，直接开始下一轮');
+    toast('已跳过休息，本轮不算完整周期，伤害不翻倍');
   }
   run.phase = 'focus';
   updateBars();
@@ -1108,6 +1202,7 @@ function finishBreak(early) {
   $('#companionTitle').textContent = '准备下一轮专注';
   persist();
   settling = false;
+  autoStart(); // 休息结束自动开始下一轮专注
 }
 function finishFocus(early) {
   if (!run || settling) return;
@@ -1123,7 +1218,6 @@ function finishFocus(early) {
   timerPaused = false;
   pausedRemaining = 0;
   timerEndAt = 0;
-  const ratio = early ? .5 : 1;
   run.focusMinutes += credited;
   save.totalFocus = (save.totalFocus || 0) + credited;
   save.daily.minutes += credited;
@@ -1131,23 +1225,30 @@ function finishFocus(early) {
   run.combo = early ? 0 : run.combo + 1;
   if (!early) run.completedFocus += 1;
   run.maxCombo = Math.max(run.maxCombo, run.combo);
-  let dmg = Math.round(baseDamage() * ratio);
+  // 伤害根基 = 本轮真实专注分钟，快速提前结束几乎打不出伤害
+  let dmg = baseDamage(credited);
   let critText = '';
   if (Math.random() < (run.build.clarity || 0) * .2 + (hasSet('crit', 3) ? .1 : 0)) { dmg *= hasSet('crit', 5) ? 2.5 : 2; critText = '澄明暴击！'; }
   if (Math.random() < (run.build.lucky || 0) * .15) { dmg *= 3; critText = '蛙来运转！三倍伤害！'; }
+  // 完整专注 + 完整休息的周期奖励：下一轮伤害翻倍，仅正常完成才消耗
+  let doubled = false;
+  if (!early && run.cycleDoubled) { dmg *= 2; run.cycleDoubled = false; doubled = true; }
+  dmg = Math.round(dmg);
   run.flow = false;
   run.opened = true;
   run.enemyHp -= dmg;
   if (early) run.hp -= penalty;
-  updateBars(); updateForecast(ratio);
+  updateBars(); updateForecast(1);
   $('#focusBtn').textContent = early ? '已提前结算' : '专注完成';
   $('#timerLabel').textContent = early ? '本次专注已结算' : '干得漂亮';
   document.title = '专注完成 · 奶蛙为你鼓掌';
   $('#enemyAura').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-12px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(0)' }], { duration: 360 });
   playSound(early ? 'click' : 'victory');
-  $('#battleSpeech').textContent = critText || (early ? `提前结算：剩余 ${penalty} 分钟，斗志 -${penalty}。` : `这一击 ${dmg} 点！真实专注真的会变成力量。`);
+  const normalText = doubled ? `周期翻倍！专注 ${credited} 分钟打出 ${dmg} 点！` : `专注 ${credited} 分钟造成 ${dmg} 点伤害 · 真实时间就是力量。`;
+  $('#battleSpeech').textContent = critText || (early ? `提前结算：仅 ${credited} 分钟计入，剩余 ${penalty} 分钟斗志 -${penalty}。` : normalText);
   mascotReact('#battleMascot', critText ? 'cheer' : early ? 'sad' : 'happy');
   if (critText) toast(critText);
+  if (doubled) toast('周期加成生效：本次伤害 ×2');
   if (early) toast(`提前结算：剩余 ${penalty} 分钟，斗志 -${penalty}`);
   run.phase = early ? 'focus' : 'break';
   persist();
@@ -1212,6 +1313,7 @@ function enemyTurn() {
   if (run.hp <= 0) { setTimeout(() => endRun(false), 650); return; }
   resetTimer();
   persist();
+  autoStart(); // 选完奖励后自动开始休息
 }
 function victory() {
   if (!run) return;
@@ -1582,6 +1684,10 @@ $('#rerollBtn').onclick = rerollRewards;
 $('#soundBtn').onclick = () => { save.sound = !save.sound; persist(); refreshMeta(); if (save.sound) beep(660, .1); toast(save.sound ? '声音已开启' : '声音已关闭'); };
 $('#journalBtn').onclick = openJournal;
 $('#openJournalHome').onclick = openJournal;
+$('#checkinBtn').onclick = doCheckin;
+$('#changelogBtn').onclick = () => openChangelog();
+$('#closeChangelog').onclick = () => $('#changelogDialog').close();
+$('#changelogOk').onclick = () => $('#changelogDialog').close();
 $('#collectionHomeBtn').onclick = () => { show('collection'); renderCollection(); };
 $('#petsHomeBtn').onclick = () => { show('pets'); renderPets(); };
 $('#upgradeHomeBtn').onclick = () => { show('upgrade'); renderUpgrades(); };
@@ -1658,11 +1764,20 @@ document.addEventListener('keydown', e => {
   }
 });
 window.addEventListener('beforeunload', () => {
+  // 关闭/刷新页面时若正在计时，静默暂停，剩余时间写入存档，禁止后台补算
+  if (run && timerId && !settling) pauseTimer(true);
   if (run) { save.activeRun = hydrateRun(run); persist(); }
   if (timerId) clearInterval(timerId);
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && currentScreen === 'battle' && !timerId && run && !settling) updateForecast();
+  if (document.hidden) {
+    // 切到后台立即暂停，回来后需手动点「继续」，后台时间不计入专注
+    if (run && timerId && !settling) pauseTimer(true);
+    return;
+  }
+  if (currentScreen === 'battle' && !timerId && run && !settling) {
+    if (timerPaused) renderPausedTimer(); else updateForecast();
+  }
 });
 
 if (!ENABLE_LEADERBOARD) {
@@ -1678,3 +1793,5 @@ if (bootLeaderboard) lbEntries = bootLeaderboard;
 renderLeaderboard();
 refreshMeta();
 checkBadges();
+// 首次进入或版本更新后自动弹出更新公告
+if (save.seenVersion !== APP_VERSION) setTimeout(() => openChangelog(), 500);
