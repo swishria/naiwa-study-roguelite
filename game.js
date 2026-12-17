@@ -4,8 +4,17 @@ const $$ = s => document.querySelectorAll(s);
 const ENABLE_LEADERBOARD = false;
 
 // 版本与更新公告
-const APP_VERSION = '2026.12.13';
+const APP_VERSION = '2026.12.17';
 const CHANGELOG = [
+  {
+    version: '2026.12.17', date: '2026-12-17', title: '底部导航栏，功能一键直达',
+    items: [
+      '新增常驻底部导航栏：大厅、收集、专注、宠物、成长，点一下就切换',
+      '中间的「专注」按钮可快速开始新远征，或继续进行中的远征',
+      '专注流程中自动收起导航栏，不打扰你的番茄钟',
+      '沿用原有治愈配色与图标风格，界面更清爽好找'
+    ]
+  },
   {
     version: '2026.12.13', date: '2026-12-13', title: '更公平，也更自律的一次更新',
     items: [
@@ -306,10 +315,20 @@ function renderPetCompanion() {
 function persist() {
   try { localStorage.setItem('studyRogueSave', JSON.stringify(save)); } catch (_) {}
 }
+const NAV_SCREENS = ['home', 'collection', 'pets', 'upgrade'];
+function syncBottomNav(id) {
+  const nav = $('#bottomNav');
+  if (!nav) return;
+  nav.classList.toggle('hidden', !NAV_SCREENS.includes(id));
+  const map = { home: 'home', collection: 'collection', pets: 'pets', upgrade: 'upgrade' };
+  const active = map[id] || 'focus';
+  $$('#bottomNav .tab').forEach(t => t.classList.toggle('active', t.dataset.tab === active));
+}
 function show(id) {
   currentScreen = id;
   $$('.screen').forEach(x => x.classList.remove('active'));
   $('#' + id).classList.add('active');
+  syncBottomNav(id);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function toast(text) {
@@ -1741,6 +1760,21 @@ $('#patBtn').onclick = () => {
   playSound('pat');
 };
 $$('[data-go]').forEach(b => b.onclick = () => { show(b.dataset.go); refreshMeta(); });
+// 底部 Tab 导航：复用首页入口逻辑；从专注流程页切走时静默暂停计时，防止挂后台刷分
+$$('#bottomNav .tab').forEach(tab => {
+  tab.onclick = () => {
+    const target = tab.dataset.tab;
+    if (currentScreen === 'battle' && target !== 'focus' && run && timerId && !settling) pauseTimer(true);
+    if (target === 'home') { show('home'); refreshMeta(); beep(440, .06); }
+    else if (target === 'collection') $('#collectionHomeBtn').click();
+    else if (target === 'pets') $('#petsHomeBtn').click();
+    else if (target === 'upgrade') $('#upgradeHomeBtn').click();
+    else if (target === 'focus') {
+      if (save.activeRun) { run = hydrateRun(save.activeRun); run.awaitingRoute ? showMap() : loadBattle(); }
+      else { show('setup'); beep(520, .08); }
+    }
+  };
+});
 $$('[data-task]').forEach(b => b.onclick = () => { $('#taskInput').value = b.dataset.task; $('#setupSpeech').textContent = '目标设定好了。奶蛙说：这次真的可以开始。'; });
 $$('[data-min]').forEach(b => b.onclick = () => {
   $$('[data-min]').forEach(x => x.classList.remove('selected'));
@@ -1792,6 +1826,7 @@ const bootLeaderboard = cachedLeaderboard();
 if (bootLeaderboard) lbEntries = bootLeaderboard;
 renderLeaderboard();
 refreshMeta();
+syncBottomNav('home');
 checkBadges();
 // 首次进入或版本更新后自动弹出更新公告
 if (save.seenVersion !== APP_VERSION) setTimeout(() => openChangelog(), 500);

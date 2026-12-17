@@ -1,16 +1,16 @@
 // 奶蛙陪读 PWA Service Worker
 // 缓存名随静态资源版本升级：下次改 game.js 版本号时同步改这里
-const CACHE_NAME = 'naiwa-study-v7';
+const CACHE_NAME = 'naiwa-study-v8';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './style.css?v=7',
-  './collection.css?v=7',
-  './collection.js?v=7',
-  './pets.js?v=7',
-  './game.js?v=7',
+  './style.css?v=8',
+  './collection.css?v=8',
+  './collection.js?v=8',
+  './pets.js?v=8',
+  './game.js?v=8',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
