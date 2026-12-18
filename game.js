@@ -4,8 +4,17 @@ const $$ = s => document.querySelectorAll(s);
 const ENABLE_LEADERBOARD = false;
 
 // 版本与更新公告
-const APP_VERSION = '2026.12.17';
+const APP_VERSION = '2026.12.18';
 const CHANGELOG = [
+  {
+    version: '2026.12.18', date: '2026-12-18', title: '构筑变成圆形技能栏',
+    items: [
+      '本局构筑从文字列表升级为发光圆形技能栏，一眼看清已获得的能力',
+      '技能球按套装颜色发光，叠层显示 ×N，点开可看详细说明',
+      '新增「构筑共鸣」能量条，集齐 3 个激活套装即可充满',
+      '套装进度做成彩色徽章，3 件激活 ✓、5 件质变 ★'
+    ]
+  },
   {
     version: '2026.12.17', date: '2026-12-17', title: '底部导航栏，功能一键直达',
     items: [
@@ -1441,18 +1450,38 @@ function pickReward(id) {
 }
 function renderBuild() {
   const items = Object.entries(run.build);
-  $('#buildCount').textContent = items.reduce((n, [, v]) => n + v, 0) + ' 件';
-  const setRows = Object.entries(setDefs).map(([key, def]) => {
+  const total = items.reduce((n, [, v]) => n + v, 0);
+  $('#buildCount').textContent = total + ' 件';
+
+  // 共鸣条：激活（≥3 件）的套装数，集齐 3 套为满共鸣
+  const activeSets = Object.keys(setDefs).filter(k => setCount(k) >= 3).length;
+  const resonance = Math.min(activeSets, 3);
+  $('#resonanceText').textContent = `${resonance} / 3`;
+  $('#resonanceFill').style.width = `${resonance / 3 * 100}%`;
+
+  // 圆形技能栏：每个已获得能力一枚发光技能球
+  const rareColor = { '普通': '#9ba48f', '稀有': '#75d7b4', '史诗': '#c69cff', '传说': '#f3d84b' };
+  const nodes = items.map(([id, n]) => {
+    const r = rewards.find(x => x.id === id);
+    const setKey = rewardSets[id];
+    const def = setDefs[setKey];
+    const color = def ? def.color : (rareColor[r.rare] || '#8bc34a');
+    return `<div class="skill-node ${n > 1 ? 'stacked' : ''}" style="--skill-color:${color}" tabindex="0" aria-label="${r.name} ${n} 层">
+      <div class="skill-orb"><span class="skill-glyph">${r.icon}</span>${n > 1 ? `<i class="skill-stack">×${n}</i>` : ''}</div>
+      <span class="skill-name">${r.name}</span>
+      <div class="skill-tip"><b>${r.name}${n > 1 ? ` ×${n}` : ''}</b><span>${r.desc}</span>${def ? `<em style="color:${def.color}">${def.name}套 · ${setCount(setKey)} 件</em>` : ''}</div>
+    </div>`;
+  }).join('');
+  $('#skillGrid').innerHTML = nodes || '<p class="skill-empty">击败第一只拖延怪后，第一个技能会在这里点亮。</p>';
+
+  // 套装徽章
+  $('#setBadges').innerHTML = Object.entries(setDefs).map(([key, def]) => {
     const count = setCount(key);
     if (!count) return '';
     const active = count >= 3;
-    return `<div class="set-row ${active ? 'active' : ''}" title="${def.desc}"><span>${def.name}</span><b>${count}</b><small>${active ? (count >= 5 ? '已质变' : '3件已激活') : `还差 ${3 - count} 件`}</small></div>`;
+    const upgraded = count >= 5;
+    return `<span class="set-badge ${active ? 'active' : ''} ${upgraded ? 'upgraded' : ''}" style="--set-color:${def.color}" title="${def.desc}"><i></i>${def.name} ${count}${upgraded ? '★' : active ? '✓' : ''}</span>`;
   }).join('');
-  const itemRows = items.length ? items.map(([id, n]) => {
-    const r = rewards.find(x => x.id === id);
-    return `<div><b>${r.icon}</b><span>${r.name}${n > 1 ? ` ×${n}` : ''}<br>${r.desc}</span></div>`;
-  }).join('') : '<small style="color:#647058">击败第一只拖延怪后，选择你的第一个能力。</small>';
-  $('#buildList').innerHTML = (setRows ? `<div class="set-list">${setRows}</div>` : '') + itemRows;
 }
 function parseScoreIssue(issue) {
   if (!issue || issue.pull_request || !String(issue.title || '').startsWith(LB_TITLE_PREFIX)) return null;

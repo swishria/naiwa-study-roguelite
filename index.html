@@ -12,8 +12,8 @@
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171d16'/%3E%3Cpath d='M32 12C19 12 14 25 15 39c1 13 9 18 17 18s16-5 17-18C50 25 45 12 32 12Z' fill='%23f2d43d' stroke='%23344326' stroke-width='2'/%3E%3Ccircle cx='24' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='40' cy='30' r='8' fill='%238fc94f'/%3E%3Ccircle cx='24' cy='31' r='3' fill='%23172014'/%3E%3Ccircle cx='40' cy='31' r='3' fill='%23172014'/%3E%3Cpath d='M25 43q7 8 14 0' fill='none' stroke='%2371332c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
   <title>深夜自习室 · 奶蛙陪读</title>
-  <link rel="stylesheet" href="style.css?v=8" />
-  <link rel="stylesheet" href="collection.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
+  <link rel="stylesheet" href="collection.css?v=9" />
 </head>
 <body>
   <div class="noise"></div>
@@ -138,7 +138,11 @@
           <p id="battleSpeech" class="companion-speech">别看怪物大，先学十五分钟就算赢。</p>
           <button id="patBtn" class="pat-btn">摸摸奶蛙</button>
           <div class="build-heading"><p class="eyebrow">本局构筑</p><span id="buildCount">0 件</span></div>
-          <div id="buildList" class="build-list"></div>
+          <div class="skill-dock">
+            <div class="skill-energy"><div class="skill-energy-top"><span>构筑共鸣</span><b id="resonanceText">0 / 3</b></div><div class="skill-energy-track"><i id="resonanceFill"></i></div></div>
+            <div id="skillGrid" class="skill-grid"></div>
+            <div id="setBadges" class="set-badges"></div>
+          </div>
         </aside>
       </div>
     </section>
@@ -336,9 +340,9 @@
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <div id="confetti" class="confetti" aria-hidden="true"></div>
-  <script src="collection.js?v=8"></script>
-  <script src="pets.js?v=8"></script>
-  <script src="game.js?v=8"></script>
+  <script src="collection.js?v=9"></script>
+  <script src="pets.js?v=9"></script>
+  <script src="game.js?v=9"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
